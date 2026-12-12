@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f4b">
+<title>Game Factory</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="hub.css">
+</head>
+<body>
+<div id="app">
+  <header class="top"><h1>Game Factory</h1><span class="pill" id="hstreak"></span><span class="pill" id="hcoins"></span></header>
+  <main>
+    <section class="hero">
+      <p>Your learning games, all in one place.</p>
+      <div class="stats">
+        <div class="stat"><b id="sdone">0</b><span>Levels done</span></div>
+        <div class="stat"><b id="sdue">0</b><span>Reviews due</span></div>
+        <div class="stat"><b id="sstreak">0</b><span>Day streak</span></div>
+      </div>
+      <div id="today"></div>
+    </section>
+    <button id="install" class="cta alt" hidden>Install on this phone</button>
+    <h2 class="sec">Games</h2>
+    <div id="tiles" class="tiles"></div>
+    <p class="foot">Progress is saved on this phone. Works offline once installed.</p>
+  </main>
+</div>
+<script src="games.js"></script>
+<script src="hub.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+.tiles{display:grid;gap:12px}
+.tile{display:flex;gap:14px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;color:var(--ink);text-decoration:none;box-shadow:0 4px 0 var(--line);transition:transform .08s}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.tile .art{width:72px;height:72px;border-radius:16px;flex:none;display:grid;place-items:center}
+.tile .art svg{width:52px;height:52px}
+.tile h3{font-size:19px}
+.tile p{margin:2px 0 8px;font-size:14px;color:var(--mute)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px}
+.meta{display:flex;gap:10px;font-size:13px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
+.due{background:var(--acc);color:#fff;border-radius:99px;padding:1px 8px;font-weight:700}
+.tile.soon{opacity:.7;border-style:dashed;box-shadow:none}
+#today a{display:block}
+.todo{margin-top:14px;background:rgba(255,255,255,.08);border-radius:12px;padding:12px;font-size:15px}
+.todo b{color:#fff}
+.foot{text-align:center;font-size:13px;color:var(--mute);margin-top:20px}

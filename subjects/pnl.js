@@ -1,0 +1,317 @@
+/* Subject content file: "Read a P&L like a buyer".
+   The engine (engine.js) knows nothing about P&Ls. A new subject is a new file
+   with the same shape: { id, title, story, levels: [ { concept, puzzles } ] }.
+
+   Puzzle types:
+     tap    – tap the right line of a statement   { pnl, answer: rowIndex }
+     slider – drag inputs until a computed row hits a target { inputs, rows: [key,label,expr,style,fmt], target }
+     order  – tap items into the right order    { items (in correct order) }
+     haggle – negotiate a price over three offers { ask, reserve, fairHi, insult, min, max, step, start }
+     choice – pick one option (compare / predict / explain) { options, answer }
+     number – type a number                       { answer, tol, unit: '$K' | '%' | '$' }
+     sort   – put each item in a bucket           { buckets, items: [[text, bucketIndex]] }
+   Every puzzle has: prompt, hint, why.
+   Statement rows: [label, [values], style]  style: '' | 'sub' (subtotal) | 'tot' (bottom line) | 'in' (indented)
+   'plus' adds instead of subtracting in charts. pnl.chart: true draws a tappable waterfall picture.
+   Use '?' as a value to show a blank. Amounts are in $ thousands.
+*/
+window.SUBJECT = {
+  id: 'pnl',
+  title: 'Deal Desk',
+  subtitle: 'Learn to read a P&L by buying businesses',
+  story: 'You run a small buyout fund. Each level, a business lands on your desk. Read its profit and loss statement right and it joins your portfolio.',
+  unitNote: 'Amounts in $ thousands',
+  levels: [
+    {
+      id: 'rev', seller: { name: 'Rosie', long: true, hair: '#7a3e1d', skin: '#f1c7a5' }, name: 'Revenue', biz: 'Rosie’s Bakery', sign: 'BAKERY', color: '#e0115f', price: 120,
+      concept: {
+        title: 'Revenue is the top line',
+        body: [
+          'Revenue (also called sales) is everything customers paid the business for what it sells. It sits on the first line of the P&L, so people call it the top line.',
+          'Loans, owner cash and investments are not revenue. They are money coming in, but nobody bought anything.',
+          'Growth is the change divided by where you started: from $400K to $460K is +$60K ÷ $400K = 15%.'
+        ]
+      },
+      puzzles: [
+        { type: 'tap', prompt: 'Rosie wants to sell you the bakery. Tap the line that shows how much customers paid this year.',
+          pnl: { chart: true, cols: ['2025'], rows: [['Revenue', [460], 'sub'], ['Cost of ingredients', [184], 'in'], ['Gross profit', [276], 'sub'], ['Rent', [48], 'in'], ['Wages', [120], 'in'], ['Net profit', [108], 'tot']] },
+          answer: 0, hint: 'It’s the line every other line is subtracted from.',
+          why: 'Revenue is the top line: $460K is what customers paid. Every cost below it is taken out of that number.' },
+        { type: 'number', prompt: 'Revenue went from $400K last year to $460K this year. What was the growth rate?',
+          pnl: { cols: ['2024', '2025'], rows: [['Revenue', [400, 460], 'sub']] },
+          answer: 15, tol: 0.5, unit: '%', hint: 'Change ÷ starting point. The change is $60K.',
+          why: '$460K − $400K = $60K. $60K ÷ $400K = 15% growth.' },
+        { type: 'choice', prompt: 'Two bakeries are for sale. Whose top line is healthier?',
+          table: { cols: ['', 'Last year', 'This year'], rows: [['Bakery A', '$300K', '$330K'], ['Bakery B', '$500K', '$475K']] },
+          options: ['Bakery A: smaller, but growing 10%', 'Bakery B: bigger, so it’s safer'], answer: 0,
+          hint: 'Work out the direction of each, not the size.',
+          why: 'Bakery A grew 10% while B shrank 5%. Size tells you scale; the trend tells you health. Ask B why customers are leaving.' },
+        { type: 'sort', prompt: 'Rosie’s bank account shows money coming in. Which of it is revenue?',
+          buckets: ['Revenue', 'Not revenue'],
+          items: [['Bread and pastry sales', 0], ['Catering orders', 0], ['Bank loan for a new oven', 1], ['Rosie put in $20K of her savings', 1], ['Wedding cake orders', 0]],
+          hint: 'Ask: did a customer buy something?',
+          why: 'Only sales to customers are revenue. A loan must be paid back and owner cash is investment, so neither shows up on the top line.' },
+        { type: 'slider', prompt: 'Rosie sells 92,000 loaves a year at $5, so revenue is $460K. Drag the price until revenue reaches $552K.',
+          inputs: [{ k: 'p', label: 'Price per loaf', min: 4, max: 8, step: 0.25, start: 5, pre: '$' }],
+          rows: [['n', 'Loaves sold (thousands)', '92', 'in', 'n'], ['rev', 'Revenue', 'p*92', 'sub', 'k']],
+          target: { k: 'rev', min: 551, max: 553 }, hint: 'Revenue = price \u00d7 loaves. $552K \u00f7 92K loaves = ?',
+          why: '$6 \u00d7 92,000 = $552K. A 20% price rise with the same loaves sold is 20% more revenue.' },
+        { type: 'choice', prompt: 'Rosie raises prices 10% and sells exactly the same number of loaves. What happens to revenue?',
+          options: ['It rises about 10%', 'It stays the same', 'It falls, customers hate price rises', 'You can’t tell without the costs'], answer: 0,
+          hint: 'Revenue = price × number sold.',
+          why: 'Revenue is price times units. Same units at a 10% higher price means about 10% more revenue. Price rises are the cheapest growth there is.' }
+      ]
+    },
+    {
+      id: 'gp', seller: { name: 'Marco', hair: '#1f1f1f', skin: '#c68b5e' }, name: 'Gross profit', biz: 'Bean There Coffee', sign: 'COFFEE', color: '#7a4b2a', price: 220,
+      concept: {
+        title: 'What it costs to make what you sell',
+        body: [
+          'Cost of goods sold (COGS) is the direct cost of each sale: beans, milk and cups for a coffee shop; parts and technician time for a repair shop.',
+          'Gross profit = Revenue − COGS. It’s what’s left to pay rent, staff and you.',
+          'Gross margin = Gross profit ÷ Revenue. A 65% margin means 65¢ of every dollar survives making the product.'
+        ]
+      },
+      puzzles: [
+        { type: 'number', prompt: 'Fill in the missing gross profit.',
+          pnl: { cols: ['2025'], rows: [['Revenue', [600], 'sub'], ['Cost of goods sold', [210], 'in'], ['Gross profit', ['?'], 'sub']] },
+          answer: 390, tol: 0, unit: '$K', hint: 'Revenue minus COGS.',
+          why: '$600K − $210K = $390K of gross profit.' },
+        { type: 'sort', prompt: 'Sort the coffee shop’s costs.',
+          buckets: ['COGS', 'Operating expense'],
+          items: [['Coffee beans', 0], ['Paper cups and lids', 0], ['Milk', 0], ['Rent', 1], ['Instagram ads', 1], ['Manager’s salary', 1]],
+          hint: 'If they sold one more latte, would this cost go up?',
+          why: 'COGS rises with every cup sold: beans, milk, cups. Rent, ads and the manager cost the same whether you sell 100 cups or 110.' },
+        { type: 'number', prompt: 'Revenue is $600K and gross profit is $390K. What is the gross margin?',
+          answer: 65, tol: 0.5, unit: '%', hint: 'Gross profit ÷ revenue.',
+          why: '$390K ÷ $600K = 65%. Every $1 of coffee sold leaves 65¢ after the cost of making it.' },
+        { type: 'choice', prompt: 'Two coffee shops, both with $500K revenue. Which keeps more of each dollar after making the coffee?',
+          table: { cols: ['', 'Revenue', 'Gross margin'], rows: [['Shop A', '$500K', '70%'], ['Shop B', '$500K', '55%']] },
+          options: ['Shop A', 'Shop B', 'They’re the same, revenue is equal'], answer: 0,
+          hint: 'Same sales, different margin. Multiply.',
+          why: 'Shop A keeps $350K of gross profit, Shop B only $275K. Same top line, $75K difference before a single bill is paid.' },
+        { type: 'slider', prompt: 'Bean There sells 120,000 cups a year. Each cup costs $1.40 to make. Drag the price until gross margin reaches 70%.',
+          inputs: [{ k: 'p', label: 'Price per cup', min: 3, max: 6, step: 0.1, start: 3.5, pre: '$' }],
+          rows: [['rev', 'Revenue', 'p*120', 'sub', 'k'], ['cogs', 'Cost of goods sold', '1.4*120', 'in', 'k'], ['gp', 'Gross profit', 'rev-cogs', 'sub', 'k'], ['gm', 'Gross margin', 'gp/rev*100', 'tot', '%']],
+          target: { k: 'gm', min: 70, max: 100 }, chart: true, hint: 'The cost per cup stays $1.40. Raise the price and watch the margin.',
+          why: 'At about $4.70 a cup, $1.40 is 30% of the price, so 70% is gross margin. Price is the strongest lever on margin.' },
+        { type: 'tap', prompt: 'Revenue grew, yet gross profit fell. Tap the line that caused it.',
+          pnl: { chart: true, cols: ['2024', '2025'], rows: [['Revenue', [500, 540], 'sub'], ['Cost of goods sold', [175, 243], 'in'], ['Gross profit', [325, 297], 'sub']] },
+          answer: 1, hint: 'Compare each cost to revenue, year to year.',
+          why: 'COGS jumped from 35% to 45% of revenue. Maybe bean prices rose or staff are pouring free drinks. Ask before you buy.' }
+      ]
+    },
+    {
+      id: 'op', seller: { name: 'Dale', hair: '#c9a227', skin: '#f3d0b5' }, name: 'Operating profit', biz: 'GreenEdge Landscaping', sign: 'LAWN', color: '#2f7d32', price: 380,
+      concept: {
+        title: 'The cost of keeping the doors open',
+        body: [
+          'Operating expenses (opex) are the costs of running the business that don’t rise with each job: office rent, office staff, insurance, marketing, software.',
+          'Operating profit = Gross profit − Operating expenses. It’s what the business itself earns before loans and taxes.',
+          'Costs that move with sales (COGS) are variable. Opex is mostly fixed, which is why growth can make profit jump.'
+        ]
+      },
+      puzzles: [
+        { type: 'number', prompt: 'Work out GreenEdge’s operating profit.',
+          pnl: { cols: ['2025'], rows: [['Revenue', [900], 'sub'], ['Crew, mulch and fuel (COGS)', [450], 'in'], ['Gross profit', [450], 'sub'], ['Office rent', [36], 'in'], ['Office staff', [90], 'in'], ['Insurance', [30], 'in'], ['Marketing', [24], 'in'], ['Truck leases', [50], 'in'], ['Total operating expenses', [230], 'sub'], ['Operating profit', ['?'], 'tot']] },
+          answer: 220, tol: 0, unit: '$K', hint: 'Gross profit minus total operating expenses.',
+          why: '$450K − $230K = $220K of operating profit.' },
+        { type: 'tap', prompt: 'Revenue was flat but operating profit dropped by $44K. Tap the culprit.',
+          pnl: { chart: true, cols: ['2024', '2025'], rows: [['Gross profit', [450, 452], 'sub'], ['Office rent', [36, 36], 'in'], ['Office staff', [90, 90], 'in'], ['Insurance', [30, 30], 'in'], ['Marketing', [24, 70], 'in'], ['Truck leases', [50, 50], 'in'], ['Operating profit', [220, 176], 'tot']] },
+          answer: 4, hint: 'Scan across each row for the one that moved.',
+          why: 'Marketing nearly tripled, from $24K to $70K, and brought no new revenue. Either it’s wasted, or it’s a one-time push the seller will call an add-back.' },
+        { type: 'slider', prompt: 'Opex stays at $230K whatever happens. Grow GreenEdge\u2019s revenue until operating profit hits $300K.',
+          inputs: [{ k: 'r', label: 'Revenue', min: 700, max: 1300, step: 20, start: 900, pre: '$', suf: 'K' }],
+          rows: [['rev', 'Revenue', 'r', 'sub', 'k'], ['cogs', 'Crew, mulch and fuel (50%)', 'r*0.5', 'in', 'k'], ['gp', 'Gross profit', 'rev-cogs', 'sub', 'k'], ['opex', 'Operating expenses', '230', 'in', 'k'], ['op', 'Operating profit', 'gp-opex', 'tot', 'k']],
+          target: { k: 'op', min: 299, max: 301 }, chart: true, hint: 'Each extra $1 of revenue adds 50\u00a2 of profit. You need $80K more profit.',
+          why: '$1,060K of revenue (+18%) lifts operating profit from $220K to $300K (+36%). Fixed costs make profit grow faster than sales.' },
+        { type: 'choice', prompt: 'You expect GreenEdge\u2019s revenue to grow 20% next year. Which costs will most likely grow with it?',
+          options: ['Crew, mulch and fuel (COGS)', 'Office rent', 'Insurance', 'All costs grow 20%'], answer: 0,
+          hint: 'Which costs come with every extra lawn mowed?',
+          why: 'More lawns means more crew hours, mulch and fuel. Rent and insurance mostly stay put, so extra revenue falls to profit faster.' },
+        { type: 'sort', prompt: 'Sort GreenEdge’s costs.',
+          buckets: ['COGS', 'Operating expense'],
+          items: [['Plants and mulch', 0], ['Crew wages', 0], ['Mower fuel', 0], ['Office rent', 1], ['Bookkeeper', 1], ['Website', 1]],
+          hint: 'Does it go up when they take one more job?',
+          why: 'Plants, crew and fuel are spent on each job. The bookkeeper, website and office cost the same with 50 clients or 60.' },
+        { type: 'choice', prompt: 'Operating profit is $220K on $900K of revenue, a 24% operating margin. What does that tell you?',
+          options: ['24¢ of every sales dollar is left after running the business, before loans and taxes', 'The owner takes home $220K in cash', 'The business is worth $220K', 'Revenue will grow 24%'], answer: 0,
+          hint: 'A margin is always “out of each dollar of revenue”.',
+          why: 'Operating margin measures how efficiently the business runs. It isn’t cash in the owner’s pocket and it isn’t the price.' }
+      ]
+    },
+    {
+      id: 'sde', seller: { name: 'Vince', hair: '#4a4a4a', skin: '#e8b896' }, name: 'Add-backs (SDE)', biz: 'Main Street Auto', sign: 'AUTO', color: '#1d4ed8', price: 600,
+      concept: {
+        title: 'What the business really earns for an owner',
+        body: [
+          'Small business P&Ls are written to lower taxes, so owners run their own pay and perks through them.',
+          'Seller’s Discretionary Earnings (SDE) = profit + the owner’s salary + owner perks + true one-time costs. It’s what one full-time owner would earn in total.',
+          'Only add back costs that disappear when you take over. If you’d have to replace someone, it isn’t an add-back.'
+        ]
+      },
+      puzzles: [
+        { type: 'sort', prompt: 'The seller of Main Street Auto lists these expenses. Which ones would you add back?',
+          buckets: ['Add back', 'Keep as a cost'],
+          items: [['Owner’s salary', 0], ['Owner’s truck and phone', 0], ['Family trip booked as a “conference”', 0], ['One-time lawsuit settlement', 0], ['Shop rent', 1], ['Office manager', 1]],
+          hint: 'Will the cost vanish once the seller walks away?',
+          why: 'Owner pay, personal perks and a one-off settlement won’t repeat for you. Rent and the office manager will.' },
+        { type: 'number', prompt: 'Calculate the shop’s SDE.',
+          pnl: { chart: true, cols: ['2025'], rows: [['Gross profit', [540], 'sub'], ['Owner’s salary', [120], 'in'], ['Owner’s truck and phone', [18], 'in'], ['Family “conference”', [12], 'in'], ['Rent', [72], 'in'], ['Office manager', [55], 'in'], ['Insurance', [25], 'in'], ['Lawsuit settlement (one-time)', [40], 'in'], ['Marketing', [20], 'in'], ['Profit', [178], 'tot']] },
+          answer: 368, tol: 0, unit: '$K', hint: 'Profit + salary + truck + trip + lawsuit.',
+          why: '$178K + $120K + $18K + $12K + $40K = $368K. The P&L said $178K; an owner would actually earn $368K.' },
+        { type: 'choice', prompt: 'Why add the owner’s salary back at all? You’ll still have to work.',
+          options: ['SDE shows the total an owner-operator earns. You decide how much to pay yourself out of it.', 'Owners don’t really need a salary', 'Salaries aren’t a real expense', 'It makes the business look bigger so it sells for more'], answer: 0,
+          hint: 'Who is SDE measuring the earnings for?',
+          why: 'SDE answers “what would this pay one full-time owner?”. Your salary comes out of SDE, so counting it as a cost too would count it twice.' },
+        { type: 'tap', prompt: 'The seller marks these as add-backs. Tap the one a careful buyer should reject.',
+          pnl: { cols: ['2025'], rows: [['Owner’s salary', [120], 'in'], ['One-time roof repair', [30], 'in'], ['Office manager — “won’t be needed”', [55], 'in'], ['Owner’s personal car', [14], 'in']] },
+          answer: 2, hint: 'Who would do that job after the sale?',
+          why: 'Someone still has to answer phones and book jobs. Unless you’ll do it yourself for free, that $55K is a real cost.' },
+        { type: 'choice', prompt: 'Two shops are listed. Which really earns more for you?',
+          table: { cols: ['', 'Profit', 'Add-backs', 'Claimed SDE'], rows: [['Shop A', '$150K', '$40K', '$190K'], ['Shop B', '$110K', '$120K', '$230K']] },
+          note: 'Shop B’s add-backs include $60K for the owner’s wife, who works the front counter full time.',
+          options: ['Shop A', 'Shop B'], answer: 0,
+          hint: 'Would the wife’s job disappear after the sale?',
+          why: 'You’d have to hire someone for the counter, so B’s real SDE is $230K − $60K = $170K, less than A’s $190K.' }
+      ]
+    },
+    {
+      id: 'ebitda', seller: { name: 'Tasha', long: true, hair: '#2b1a10', skin: '#8d5a3b' }, name: 'Below the line', biz: 'FitLab Gym', sign: 'GYM', color: '#ea580c', price: 900,
+      concept: {
+        title: 'Interest, taxes and depreciation',
+        body: [
+          'Depreciation spreads the cost of equipment over its life. It’s an expense on paper, but no cash leaves this year.',
+          'Interest depends on the seller’s loans and taxes on the seller’s situation. Neither comes with the business.',
+          'EBITDA = Earnings Before Interest, Taxes, Depreciation and Amortization. It strips those out so you compare how the business itself performs.'
+        ]
+      },
+      puzzles: [
+        { type: 'tap', prompt: 'Tap the expense where no cash actually left the gym this year.',
+          pnl: { chart: true, cols: ['2025'], rows: [['Gross profit', [560], 'sub'], ['Operating expenses', [300], 'in'], ['Depreciation (equipment)', [60], 'in'], ['Operating profit', [200], 'sub'], ['Interest on loan', [30], 'in'], ['Taxes', [40], 'in'], ['Net income', [130], 'tot']] },
+          answer: 2, hint: 'Which cost is about treadmills bought in earlier years?',
+          why: 'Depreciation charges a slice of past equipment purchases each year. The cash went out when the treadmills were bought.' },
+        { type: 'number', prompt: 'Using the same P&L, what is FitLab’s EBITDA?',
+          pnl: { cols: ['2025'], rows: [['Operating profit', [200], 'sub'], ['Interest on loan', [30], 'in'], ['Taxes', [40], 'in'], ['Depreciation (equipment)', [60], 'in'], ['Net income', [130], 'tot']] },
+          answer: 260, tol: 0, unit: '$K', hint: 'Start at net income and add back interest, taxes and depreciation.',
+          why: '$130K + $30K interest + $40K taxes + $60K depreciation = $260K. Same as operating profit + depreciation.' },
+        { type: 'order', prompt: 'Build FitLab\u2019s P&L. Tap the lines from top to bottom.',
+          items: ['Revenue', 'Cost of services', 'Gross profit', 'Operating expenses', 'Depreciation', 'Operating profit', 'Interest', 'Taxes', 'Net income'],
+          hint: 'Start with what customers paid. Finish with what\u2019s left after everything.',
+          why: 'Revenue, minus direct costs, gives gross profit; minus running costs and depreciation, operating profit; minus interest and taxes, net income. Every P&L follows this staircase.' },
+        { type: 'choice', prompt: 'Why do buyers ignore the seller\u2019s interest expense?',
+          options: ['The seller’s loans get paid off at closing; your financing will be different', 'Interest isn’t a real cost', 'Banks forgive interest when a business sells', 'Interest is already counted in COGS'], answer: 0,
+          hint: 'Whose loan is it?',
+          why: 'Debt usually stays with the seller. You’ll bring your own loan and your own interest, so you judge the business before financing.' },
+        { type: 'sort', prompt: 'Sort FitLab’s costs.',
+          buckets: ['Running the gym', 'Financing or tax', 'Non-cash'],
+          items: [['Trainer wages', 0], ['Rent', 0], ['Loan interest', 1], ['Income tax', 1], ['Depreciation on treadmills', 2]],
+          hint: 'Which would exist for any owner, which depend on the seller, and which isn’t cash?',
+          why: 'Wages and rent are the gym. Interest and tax depend on the owner’s finances. Depreciation is an accounting charge, not this year’s cash.' },
+        { type: 'choice', prompt: 'You buy FitLab with a bigger loan; interest becomes $70K a year. What happens?',
+          options: ['EBITDA stays $260K; net income falls', 'EBITDA falls to $220K', 'Both stay the same', 'Net income rises'], answer: 0,
+          hint: 'EBITDA is before interest.',
+          why: 'Financing doesn’t change how the gym performs, so EBITDA is unchanged. Your net income drops by the extra $40K of interest.' }
+      ]
+    },
+    {
+      id: 'flags', seller: { name: 'Hal', hair: '#d9d9d9', skin: '#f0c9a8' }, name: 'Red flags', biz: 'Harbor Marine Supply', sign: 'MARINE', color: '#0e7490', price: 1300,
+      concept: {
+        title: 'When the numbers are lying',
+        body: [
+          'One-time gains (selling a van, an insurance payout) make a year look better than the business really is.',
+          'Watch margins, not just revenue. Growth bought with discounts or rising costs is fragile.',
+          'Check the arithmetic, watch for equipment that’s never repaired, and ask how much comes from the biggest customer.'
+        ]
+      },
+      puzzles: [
+        { type: 'tap', prompt: 'Profit jumped in 2025. Tap the line that makes the jump not real.',
+          pnl: { chart: true, cols: ['2023', '2024', '2025'], rows: [['Revenue', [700, 720, 730], 'sub'], ['Gross profit', [294, 302, 307], 'sub'], ['Operating expenses', [204, 210, 212], 'in'], ['Gain on sale of old van', [0, 0, 45], 'plus'], ['Net profit', [90, 92, 140], 'tot']] },
+          answer: 3, hint: 'Which line will not repeat next year?',
+          why: 'The $45K van sale happens once. Without it, profit was $95K, right on trend. Price the business on $95K, not $140K.' },
+        { type: 'choice', prompt: 'Which business is the safer buy?',
+          table: { cols: ['', 'Revenue growth', 'Gross margin'], rows: [['A', '+30%', '48% → 38%'], ['B', '+5%', '45% → 45%']] },
+          options: ['B: slower, but margins held', 'A: growth is everything'], answer: 0,
+          hint: 'What could make margins drop 10 points while sales jump?',
+          why: 'A’s growth came with heavy discounts or rising costs. Each new sale earns less. B is growing on solid ground.' },
+        { type: 'number', prompt: 'The seller’s statement doesn’t add up. What should gross profit be?',
+          pnl: { cols: ['2025'], rows: [['Revenue', [850], 'sub'], ['Cost of goods sold', [340], 'in'], ['Gross profit (as shown)', [560], 'sub']] },
+          answer: 510, tol: 0, unit: '$K', hint: 'Do the subtraction yourself.',
+          why: '$850K − $340K = $510K, not $560K. A $50K “mistake” always in the seller’s favour means: ask for tax returns and bank statements.' },
+        { type: 'sort', prompt: 'Red flag or normal?',
+          buckets: ['Red flag', 'Normal'],
+          items: [['Sales dip every January', 1], ['Repairs near $0 for 3 years on 15-year-old equipment', 0], ['One customer is 60% of sales', 0], ['Gross margin steady at 42% for 3 years', 1], ['Owner charges the business no rent for a building they own', 0]],
+          hint: 'What will cost YOU money after you buy?',
+          why: 'Seasonal dips and steady margins are fine. Skipped repairs mean a big bill is coming, one customer can walk away, and you’ll pay market rent.' },
+        { type: 'choice', prompt: '“EBITDA is $300K. Ignore the $80K of truck depreciation, the trucks are old.” What’s wrong with that?',
+          options: ['Old trucks need replacing, about $80K a year, so real cash is closer to $220K', 'Nothing, depreciation isn’t cash', 'EBITDA already includes depreciation', 'Trucks never need replacing'], answer: 0,
+          hint: 'What happens when an old truck dies?',
+          why: 'Depreciation is a rough guide to what you’ll spend replacing equipment. EBITDA ignores it, but your bank account won’t.' }
+      ]
+    },
+    {
+      id: 'value', seller: { name: 'Priya', long: true, hair: '#151515', skin: '#b57c55' }, name: 'Valuation', biz: 'Tidy Paws Grooming', sign: 'GROOM', color: '#7c3aed', price: 1900,
+      concept: {
+        title: 'Turning earnings into a price',
+        body: [
+          'Small businesses usually sell for a multiple of earnings: price = SDE × multiple.',
+          'Many small owner-run businesses sell somewhere around 2–3.5× SDE; it varies by industry and size.',
+          'Steady, growing, documented businesses earn a higher multiple. Risk (one big customer, an owner who does everything) pushes it down.'
+        ]
+      },
+      puzzles: [
+        { type: 'number', prompt: 'Tidy Paws has verified SDE of $250K. Similar groomers sell for 3× SDE. What’s a fair price?',
+          answer: 750, tol: 0, unit: '$K', hint: 'SDE × multiple.',
+          why: '$250K × 3 = $750K.' },
+        { type: 'choice', prompt: 'Which deal is cheaper for the earnings you get?',
+          table: { cols: ['', 'Price', 'SDE'], rows: [['Deal A', '$600K', '$200K'], ['Deal B', '$900K', '$360K']] },
+          options: ['Deal B', 'Deal A'], answer: 0,
+          hint: 'Divide price by SDE for each.',
+          why: 'A is 3.0× SDE, B is 2.5×. B costs more in dollars but less per dollar of earnings.' },
+        { type: 'number', prompt: 'During due diligence you find a $50K add-back is fake. At 3× SDE, how much should your offer drop?',
+          answer: 150, tol: 0, unit: '$K', hint: 'Every $1 of SDE is worth $3 of price.',
+          why: '$50K × 3 = $150K. A small fake add-back is a big number at closing, which is why sellers inflate them.' },
+        { type: 'sort', prompt: 'Does each fact push the multiple up or down?',
+          buckets: ['Pushes it up', 'Pushes it down'],
+          items: [['Customers on recurring monthly plans', 0], ['Customers only know the owner', 1], ['Revenue grew 3 years in a row', 0], ['One customer is half of sales', 1], ['Trained manager runs daily operations', 0]],
+          hint: 'Would you sleep better owning it?',
+          why: 'Recurring, growing revenue that runs without the owner is less risky, so buyers pay more. Dependence on one person or customer is risk.' },
+        { type: 'choice', prompt: 'A dog groomer with one location asks for 6× SDE. Your best response?',
+          options: ['Ask what justifies double the usual range; otherwise offer around 2–3× verified SDE', 'Pay it, good businesses are rare', 'Walk away without replying', 'Offer 6× their revenue instead'], answer: 0,
+          hint: 'Anchor on the evidence, not the ask.',
+          why: 'An ask is an opening move. Price off verified SDE and the multiples similar businesses actually sell for.' }
+      ]
+    },
+    {
+      id: 'cap', seller: { name: 'Gus', hair: '#8a5a2b', skin: '#e9bd98' }, name: 'Capstone deal', biz: 'Coastal Plumbing Co.', sign: 'PLUMB', color: '#be123c', price: 3000, capstone: true,
+      concept: {
+        title: 'Your first real offer',
+        body: [
+          'Coastal Plumbing is the deal of the year. You’ll use everything: margins, add-backs, below-the-line items, red flags and valuation.',
+          'Read the P&L once, carefully. Every puzzle in this level uses the same statement.'
+        ]
+      },
+      puzzles: [
+        { type: 'number', prompt: 'What was Coastal’s gross margin in 2025?',
+          pnl: { cols: ['2024', '2025'], rows: [['Revenue', [1380, 1500], 'sub'], ['Techs and parts (COGS)', [745, 825], 'in'], ['Gross profit', [635, 675], 'sub']] },
+          answer: 45, tol: 0.5, unit: '%', hint: 'Gross profit ÷ revenue for 2025.',
+          why: '$675K ÷ $1,500K = 45%, steady with last year’s 46%. A healthy sign.' },
+        { type: 'tap', prompt: 'Tap the personal expense the owner tucked into the operating costs.',
+          pnl: { chart: true, cols: ['2025'], rows: [['Gross profit', [675], 'sub'], ['Owner’s salary', [150], 'in'], ['Boat and “client events”', [25], 'in'], ['Office staff', [110], 'in'], ['Rent', [60], 'in'], ['Insurance', [40], 'in'], ['Marketing', [30], 'in'], ['Software migration (one-time)', [20], 'in'], ['Depreciation', [40], 'in'], ['Interest', [25], 'in'], ['Profit before tax', [175], 'tot']] },
+          answer: 2, hint: 'Plumbers rarely need a boat.',
+          why: 'The boat is the owner’s toy dressed up as marketing. It’s a valid add-back, but note that the seller blends personal and business spending.' },
+        { type: 'number', prompt: 'Same statement. Calculate Coastal’s SDE.',
+          pnl: { cols: ['2025'], rows: [['Profit before tax', [175], 'tot'], ['Owner’s salary', [150], 'in'], ['Boat and “client events”', [25], 'in'], ['Software migration (one-time)', [20], 'in'], ['Depreciation', [40], 'in'], ['Interest', [25], 'in']] },
+          answer: 435, tol: 0, unit: '$K', hint: 'Profit + salary + boat + one-time + depreciation + interest.',
+          why: '$175K + $150K + $25K + $20K + $40K + $25K = $435K of SDE.' },
+        { type: 'haggle', prompt: 'Plumbing companies like this sell for 2.5\u20133\u00d7 SDE. Gus asks $1.6M. Negotiate: you get three offers.',
+          sde: 435, ask: 1600, reserve: 1150, fairHi: 1310, insult: 900, min: 600, max: 1800, step: 25, start: 1000,
+          hint: 'Fair range is $435K \u00d7 2.5 to \u00d7 3. Lowball too hard and Gus walks.',
+          why: 'Fair value is about $1.09M to $1.31M. Anchor with your math, move in steps, and never pay above the range because the seller asked.' },
+        { type: 'number', prompt: 'After closing you hire a general manager at $90K to do the owner’s job. What’s left for you each year before loan payments?',
+          answer: 345, tol: 0, unit: '$K', hint: 'SDE minus the manager’s pay.',
+          why: '$435K − $90K = $345K. That pays your loan and your return. Deal closed, and you know exactly what you bought.' }
+      ]
+    }
+  ]
+};
