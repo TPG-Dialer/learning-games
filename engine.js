@@ -1,6 +1,7 @@
 /* Game Factory engine. Renders any subject file shaped like subjects/pnl.js:
    levels with a concept card and puzzles (tap, choice, number, sort, slider, order, haggle, quest,
    or a plug-in type registered in window.GF_PUZZLES[type] = { mount(el, p, api), summary(p, data) }),
+  an optional reward round after a passed level (window.GF_REWARD = { label, open(level, idx, stars, done(coins)) }),
    subject words (S.words), cast ('seller' or 'coach'), level art ('shop' or 'peak', or the subject's own S.drawArt(l, locked, esc)),
    a seller character, waterfall pictures, mastery check to advance, coins and hints,
    streak and spaced review. */
@@ -558,7 +559,7 @@ ${nd ? `<p style="color:var(--mute)">Next review: ${esc(niceDate(nd))}</p>` : ''
     ? `<div class="card result pop"><div class="sold">${art(l)}<span class="stamp">${esc(W.stamp)}</span></div><div class="big" aria-label="${stars} of 3 stars">${starStr(stars)}</div>
 <h2>${esc(l.capstone ? W.capWin : W.win)}</h2>${sellerRow(l, MOOD.ok, l.winLine || pick(W.winLines))}<p>${esc(W.joins(l.biz, first && l.price ? W.price(l.price) : ''))} ${right} of ${n} right without hints.</p>
 ${l.capstone ? `<p>${W.capText}</p>` : ''}${bonus ? `<p style="color:var(--mute)">+${bonus} coin bonus</p>` : ''}</div>
-${nl ? `<button class="cta" data-act="lesson" data-id="${nl.id}">${esc(W.nextBtn)}: ${esc(nl.biz)}</button>` : ''}<button class="cta alt" data-act="home">${EMB ? 'Back to town' : esc(W.back)}</button>`
+${window.GF_REWARD ? `<button class="cta reward" data-act="reward" data-id="${l.id}" data-stars="${stars}">💥 ${esc(window.GF_REWARD.label)}</button>` : ''}${nl ? `<button class="cta${window.GF_REWARD ? ' alt' : ''}" data-act="lesson" data-id="${nl.id}">${esc(W.nextBtn)}: ${esc(nl.biz)}</button>` : ''}<button class="cta alt" data-act="home">${EMB ? 'Back to town' : esc(W.back)}</button>`
     : `<div class="card result pop">${art(l)}${sellerRow(l, MOOD.bad, W.failLine)}<h2>${esc(W.failHead)}</h2><p>You got ${right} of ${n} right without hints. You need ${ned} ${esc(W.failNeed)}. You now know the traps; try again.</p></div>
 <button class="cta" data-act="play" data-id="${l.id}">${esc(W.retry)}</button><button class="cta alt" data-act="lesson" data-id="${l.id}">Reread the lesson</button>${window.GFDeep ? `<div style="text-align:center;margin-top:10px">${deepBtn(l.id, 'Explain it more')}</div>` : ''}`;
   frame(pass ? W.win : W.failTitle, body, true);
@@ -613,6 +614,16 @@ app.addEventListener('click', e => {
   if (a === 'sound') { st.sound = !st.sound; save(); return renderHome(); }
   if (a === 'reset') return confirmReset();
   if (a === 'deep') return openDeep(id);
+  if (a === 'reward' && window.GF_REWARD) {
+    /* a reward mini-game (e.g. cannon.js) after a passed level; once per result screen */
+    const l = L(id); b.disabled = true;
+    window.GF_REWARD.open(l, S.levels.indexOf(l), +b.dataset.stars || 2, coins => {
+      b.remove();
+      if (coins > 0) { st.coins += coins; save(); const c = document.getElementById('coins'); if (c) { c.textContent = st.coins; coinFly(coins, c); } }
+      tone(true);
+    });
+    return;
+  }
   if (!ses || view !== 'play') return;
   if (a === 'next') return next();
   if (a === 'pic') { st.pic = b.dataset.v === '1'; save(); ses.still = false; return renderPlay(); }

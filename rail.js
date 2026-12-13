@@ -561,12 +561,18 @@ function result(wrong, p) {
   s.passed = true; s.stars = Math.max(s.stars || 0, stars);
   if (first || !st.srs[L.id]) st.srs[L.id] = { due: addDays(today(), GAPS[0]), gap: 0 };
   const earn = 30 + stars * 10; st.coins += earn; markDay(); save(); buzz([20, 40, 60]);
-  const last = LI === LV.length - 1;
+  showWin(L, stars, earn, p, false);
+}
+function showWin(L, stars, earn, p, rewarded) {
+  const last = LI === LV.length - 1, R = !rewarded && window.GF_REWARD;
   modal(`<div class="kick">Board verdict · ${esc(L.concept)}</div><h2>${last ? '🏆 Sold! You’re a railroad tycoon' : 'Level complete'}</h2>
     <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><p class="big">+${earn} 🪙</p>
     <p>${last ? `You built a railroad worth <b>${$(p.ebitda * 16 - p.debt)}</b> to you and can explain every line of its P&L.` : `You can now use <b>${esc(L.concept.toLowerCase())}</b> on a real P&L. It’ll come back in your daily review tomorrow.`}</p>
-    ${!last ? `<button class="cta" data-m="next">Next: ${esc(LV[LI + 1].title)}</button>` : ''}<button class="cta ghost" style="color:#10233f;background:#eef2f8" data-m="home">Levels</button>`,
-    v => { if (v === 'next') startLevel(LI + 1); else home(); });
+    ${R ? `<button class="cta reward" data-m="reward">💥 ${esc(R.label)}</button>` : ''}${!last ? `<button class="cta" data-m="next">Next: ${esc(LV[LI + 1].title)}</button>` : ''}<button class="cta ghost" style="color:#10233f;background:#eef2f8" data-m="home">Levels</button>`,
+    v => {
+      if (v === 'reward') return R.open({ biz: L.title, color: '#e0115f' }, LI, stars, c => { if (c > 0) { st.coins += c; save(); } showWin(L, stars, earn + c, p, true); });
+      if (v === 'next') startLevel(LI + 1); else home();
+    });
 }
 function fail(why) {
   const L = LV[LI];
