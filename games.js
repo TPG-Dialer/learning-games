@@ -1,5 +1,6 @@
 /* The game list. Adding a game = one entry here + its page. key = the engine's save key (gf:<subject id>:v1). */
 window.GAMES = [
   { id: 'pnl', title: 'Deal Town', page: 'dealtown.html', blurb: 'Read a P&L by buying businesses in a 3D town.', color: '#e0115f', bg: '#0b1f4b', icon: 'shop', levels: 8 },
-  { id: 'goals', title: 'Summit', page: 'summit.html', blurb: 'Set goals and hit them by coaching climbers up peaks.', color: '#14b8a6', bg: '#0f3b3a', icon: 'peak', levels: 8 }
+  { id: 'goals', title: 'Summit', page: 'summit.html', blurb: 'Set goals and hit them by coaching climbers up peaks.', color: '#14b8a6', bg: '#0f3b3a', icon: 'peak', levels: 8 },
+  { id: '4dx', title: 'Scoreboard', page: 'scoreboard.html', blurb: 'The 4 Disciplines of Execution: coach teams past the whirlwind to a win.', color: '#c2410c', bg: '#14233f', icon: 'board', levels: 8 }
 ];
