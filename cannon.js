@@ -864,6 +864,7 @@ function open(opts) {
     Object.values(tx).forEach(t => t.dispose());
     renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* ignore */ }
     root.remove();
+    window.GFCannon.lastPct = Math.round(pct * 100);
     if (opts.done) opts.done(coinsWon);
   }
   return { close };
