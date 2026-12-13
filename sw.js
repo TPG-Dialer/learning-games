@@ -1,5 +1,5 @@
 /* Offline worker: caches the app shell, then serves cache first and refreshes in the background. */
-const VERSION = 'gf-v7';
+const VERSION = 'gf-v8';
 const SHELL = ['./', 'index.html', 'hub.css', 'hub.js', 'games.js', 'hub-link.js', 'manifest.webmanifest',
   'dealtown.html', 'summit.html', 'turnkey.html', 'scoreboard.html', 'cargoline.html', 'rail.css', 'rail-sim.js', 'rail-content.js', 'rail.js', 'style.css', 'town.css', 'goals.css', 'emyth.css', '4dx.css', 'calc.js', 'deep.js', 'engine.js', 'whirl.js', 'town.js',
   'subjects/pnl.js', 'subjects/goals.js', 'subjects/emyth.js', 'subjects/4dx.js', 'vendor/three.min.js', 'icons/icon-192.png', 'icons/icon-512.png'];
