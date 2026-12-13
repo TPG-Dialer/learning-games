@@ -11,14 +11,14 @@ const $ = v => (v < 0 ? '−' : '') + '$' + Math.abs(r1(v)).toLocaleString('en-U
 
 const LEVELS = [
   { id: 'revenue', title: 'First Line', concept: 'Revenue', color: '#f59e0b',
-    teach: 'Revenue is the money customers pay you. A train holds <b>4 carloads</b>. Each carload pays <b>$1K for every 10 miles</b> it travels.<br><br>So on a 60-mile line: one carload pays <b>$6K</b>, and a full train pays <b>4 × $6K = $24K</b>.<br><br>Revenue for the quarter = <b>carloads delivered × pay per carload</b>.',
+    teach: 'Revenue is the money customers pay you. A train holds <b>4 carloads</b>. Each carload pays <b>$1K for every 10 miles</b> it travels.<br><br>So on a 70-mile line: one carload pays <b>$7K</b>, and a full train pays <b>4 × $7K = $28K</b>.<br><br>How many trips? A quarter is <b>90 days</b>. A Hauler moves 5 miles a day and loads for 3 days, so a 70-mile trip takes 14 + 3 = <b>17 days</b>: 90 ÷ 17 = <b>5 trips</b> a quarter. When you buy a train, each choice shows this math for you.<br><br>Revenue = <b>carloads delivered × pay per carload</b>.',
     goalText: 'Bring in <b>$100K of revenue</b> in one quarter', quarters: 3, cash: 360,
     goal: p => ({ met: p.rev >= 100, now: p.rev, need: 100, label: 'Revenue' }),
     live: g => g.cur.rev,
     towns: [T('mil', 'Millbrook', 280, 330, 3), T('ash', 'Ashford', 640, 920, 3), T('pin', 'Pine Bluff', 470, 470, 1)],
     tutorial: true },
   { id: 'contrib', title: 'Long Haul, Short Hop', concept: 'Contribution', color: '#22c55e',
-    teach: 'Every trip costs money too: <b>$2K for the crew + $1K of fuel for every 10 miles</b>. A 60-mile trip costs $2K + $6K = <b>$8K</b>.<br><br><b>Contribution = revenue − trip costs.</b> A full 60-mile train: $24K − $8K = $16K kept.<br><br>Watch out: a short hop with half-empty trains can lose money on every run.',
+    teach: 'Every trip costs money too: <b>crew ($2K on a Hauler, $3K on bigger trains) + $1K of fuel for every 10 miles</b>. A 60-mile Hauler trip costs $2K + $6K = <b>$8K</b>.<br><br><b>Contribution = revenue − trip costs.</b> A full 60-mile Hauler: 4 × $6K − $8K = $16K kept.<br><br>Watch out: a fast train makes more trips, but if the towns run out of cargo it runs half empty and still pays for every trip.',
     goalText: 'Make <b>$170K of contribution</b> (revenue − fuel & crew) in one quarter', quarters: 4, cash: 720,
     goal: p => ({ met: p.contrib >= 170, now: p.contrib, need: 170, label: 'Contribution' }),
     live: g => g.cur.rev - g.cur.trip,
@@ -64,7 +64,7 @@ const LEVELS = [
 /* ----- a made-up railroad when the player's own numbers can't make a good question ----- */
 const NAMES = ['Granite Pass', 'Mapleton', 'Riverside', 'Foxglen', 'Sandford', 'Highbury', 'Cobalt', 'Wrenfield'];
 function fakeLine(a, b, mi, trains, cars) {
-  const trips = Math.max(1, Math.round(trains * K.Q_LEN / (mi / K.SPEED + K.LOAD_TIME)));
+  const trips = trains * RailSim.tripsPerQ('hauler', mi);
   const pay = RailSim.carPay(mi), tc = RailSim.tripCost(null, mi), rev = r1(cars * pay), trip = r1(trips * tc);
   const up = Math.round(mi * K.TRACK_UPKEEP) + trains * K.TRAIN_MAINT, dep = r1(mi * K.TRACK_MILE / K.TRACK_LIFE + trains * K.TRAIN_COST / K.TRAIN_LIFE);
   return { name: a + '–' + b, miles: mi, trains, trips, cars, pay, tripCost: tc, rev, trip, contrib: r1(rev - trip), upkeep: up, dep, profit: r1(rev - trip - up - dep) };
@@ -91,6 +91,9 @@ const GEN = {
     c => { const l = pick(c.lines); const pay = RailSim.carPay(l.miles), ans = r1(l.cars * pay);
       return { kind: 'num', q: `${intro(c)}<b>${l.name}</b> is ${l.miles} miles long, so each carload pays <b>${$(pay)}</b>. It delivered <b>${l.cars} carloads</b> this quarter. What revenue did it earn?`, ans, unit: '$K', tol: 0.5,
         hint: `Carloads × pay per carload: ${l.cars} × ${$(pay)}.`, why: `${l.cars} carloads × ${$(pay)} each = <b>${$(ans)}</b>.` }; },
+    c => { const mi = pick([40, 50, 60, 70, 100]), sp = pick([5, 10]), d = mi / sp + 3, ans = Math.floor(90 / d);
+      return { kind: 'num', q: `A train moves <b>${sp} miles a day</b> and spends <b>3 days loading</b> each trip. On a <b>${mi}-mile</b> line, how many trips does it make in a 90-day quarter?`, ans, unit: 'trips', tol: 0,
+        hint: `Days per trip: ${mi} ÷ ${sp} + 3. Then 90 ÷ that, rounded down.`, why: `One trip: ${mi} ÷ ${sp} = ${mi / sp} days + 3 loading = ${d} days. 90 ÷ ${d} = ${r1(90 / d)}, so <b>${ans} full trips</b>.` }; },
     c => { const mi = rnd(3, 10) * 10, ans = RailSim.carPay(mi) * 4;
       return { kind: 'num', q: `A line is <b>${mi} miles</b> long. Each carload pays $1K for every 10 miles. How much does one <b>full train (4 carloads)</b> bring in?`, ans, unit: '$K', tol: 0.1,
         hint: `One carload: ${mi} ÷ 10 = ${$(mi / 10)}. Then times 4.`, why: `One carload pays ${mi} ÷ 10 = ${$(mi / 10)}. Four carloads: 4 × ${$(mi / 10)} = <b>${$(ans)}</b>.` }; },
@@ -128,7 +131,7 @@ const GEN = {
         why: `Overhead won’t shrink by running less. You need more contribution, ${$(20)} more just to break even.` }; }
   ],
   capex: [
-    c => { const opt = pick([['train', K.TRAIN_COST, K.TRAIN_LIFE], ['stretch of track', rnd(12, 24) * 10, K.TRACK_LIFE]]); const ans = r1(opt[1] / opt[2]);
+    c => { const opt = pick([['Hauler train', 150, 10], ['Express train', 300, 10], ['Big Hauler train', 250, 10], ['stretch of track', rnd(12, 24) * 10, K.TRACK_LIFE]]); const ans = r1(opt[1] / opt[2]);
       return { kind: 'num', q: `You paid <b>${$(opt[1])}</b> cash for a ${opt[0]} that lasts <b>${opt[2]} quarters</b>. How much depreciation hits each quarter’s P&L?`, ans, unit: '$K', tol: 0.5,
         hint: 'Cost ÷ quarters of useful life.', why: `${$(opt[1])} ÷ ${opt[2]} = <b>${$(ans)}</b> a quarter. The cash left on day one; the P&L feels it a slice at a time.` }; },
     c => { const spent = rnd(2, 4) * K.TRAIN_COST, prof = rnd(2, 6) * 10;

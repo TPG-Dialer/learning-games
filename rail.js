@@ -56,7 +56,7 @@ const TIPS = {
 };
 const HL = { revenue: ['rev'], contrib: ['trip', 'contrib'], fixed: ['upkeep', 'overhead', 'ebitda'], capex: ['dep', 'ebit'], debt: ['interest', 'net'], cut: ['oneTime', 'net'], roi: ['ebit'], value: ['ebitda'] };
 const ROWS = [
-  ['rev', 'Revenue', 'carloads × pay per carload'], ['trip', 'Fuel & crew', '$2K crew + $1K fuel per 10 miles, every trip', -1], ['contrib', 'Contribution', '', 0, 1],
+  ['rev', 'Revenue', 'carloads × pay per carload'], ['trip', 'Fuel & crew', 'crew + $1K fuel per 10 miles, every trip', -1], ['contrib', 'Contribution', '', 0, 1],
   ['upkeep', 'Track & train upkeep', 'fixed: paid even if trains sit', -1], ['overhead', 'Head office', 'fixed', -1], ['ebitda', 'Cash profit (EBITDA)', '', 0, 1],
   ['dep', 'Depreciation', 'trains over 10 quarters, track over 20', -1], ['ebit', 'Operating profit', '', 0, 1],
   ['interest', 'Interest', 'debt × rate', -1], ['oneTime', 'One-time items', 'write-offs, gains on sales'], ['net', 'Net profit', '', 0, 1]
@@ -191,26 +191,28 @@ function crate(c, x, y, s) { c.fillStyle = '#a0682a'; c.fillRect(x - s / 2, y - 
 function cargoPiles(c) {
   G.lines.forEach(l => ['a', 'b'].forEach(end => {
     const T = tw(l[end]), O = tw(end === 'a' ? l.b : l.a), dx = O.x - T.x, dy = O.y - T.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, rad = 52 + T.size * 12;
-    const n = Math.min(12, Math.floor(l.pool[end] / K.CAR)), bx = T.x + ux * (rad + 22) - uy * 30, by = T.y + uy * (rad + 22) + ux * 30;
+    const n = Math.min(12, Math.floor(l.pool[end])), bx = T.x + ux * (rad + 22) - uy * 30, by = T.y + uy * (rad + 22) + ux * 30;
     for (let i = 0; i < n; i++) crate(c, bx + (i % 4) * 15 - 22, by - Math.floor(i / 4) * 14, 13);
   }));
 }
 function trainArt(c, l, tr, k) {
-  const A = tw(l.a), B = tw(l.b), x = A.x + (B.x - A.x) * tr.pos, y = A.y + (B.y - A.y) * tr.pos;
-  const ang = Math.atan2(B.y - A.y, B.x - A.x) + (tr.dir < 0 ? Math.PI : 0);
-  c.save(); c.translate(x, y); c.rotate(ang); c.scale(1.45, 1.45);
-  const body = ['#c2410c', '#1d4ed8', '#15803d', '#7c3aed'][k % 4], cars = tr.state === 'move' ? Math.round(tr.load / K.CAR) : 0;
-  c.fillStyle = 'rgba(0,0,0,.25)'; rr2(c, -118, -8, 154, 22, 6); c.fill();
-  for (let j = 0; j < 4; j++) { const x0 = -30 - j * 22;
+  const P = S.trainPos(G, l, tr), T = S.TYPES[tr.type], A = tw(l.a), B = tw(l.b), x = A.x + (B.x - A.x) * P.pos, y = A.y + (B.y - A.y) * P.pos;
+  const ang = Math.atan2(B.y - A.y, B.x - A.x) + (P.dir < 0 ? Math.PI : 0), n = T.cars, cars = P.moving ? P.load : 0, len = 36 + n * 22;
+  c.save(); c.translate(x, y); c.rotate(ang); c.scale(1.4, 1.4);
+  c.fillStyle = 'rgba(0,0,0,.25)'; rr2(c, -len + 18, -8, len + 2, 22, 6); c.fill();
+  for (let j = 0; j < n; j++) { const x0 = -30 - j * 22;
     c.fillStyle = '#4b5563'; rr2(c, x0 - 10, -9, 20, 18, 3); c.fill(); c.fillStyle = '#374151'; c.fillRect(x0 - 8, -7, 16, 14);
     if (j < cars) { crate(c, x0 - 3.5, -2.5, 7.5); crate(c, x0 + 3.5, 2.5, 7.5); crate(c, x0 + 3.5, -2.5, 7.5); crate(c, x0 - 3.5, 2.5, 7.5); } }
-  c.fillStyle = body; rr2(c, -16, -10, 26, 20, 4); c.fill();
-  c.fillStyle = '#1f2937'; rr2(c, 4, -7, 14, 14, 7); c.fill(); c.fillStyle = body; c.fillRect(4, -6, 10, 12);
-  c.fillStyle = '#111827'; c.beginPath(); c.arc(8, 0, 4, 0, 7); c.fill();
-  c.fillStyle = '#fde68a'; c.beginPath(); c.arc(19, 0, 3, 0, 7); c.fill();
+  if (tr.type === 'express') { c.fillStyle = T.color; c.beginPath(); c.moveTo(-16, -10); c.lineTo(10, -10); c.quadraticCurveTo(24, -8, 24, 0); c.quadraticCurveTo(24, 8, 10, 10); c.lineTo(-16, 10); c.closePath(); c.fill();
+    c.fillStyle = '#bfdbfe'; c.fillRect(2, -7, 9, 14); c.fillStyle = '#fff'; c.fillRect(-16, -2, 34, 3); }
+  else { const big = tr.type === 'heavy' ? 1.15 : 1; c.save(); c.scale(big, big);
+    c.fillStyle = T.color; rr2(c, -16, -10, 26, 20, 4); c.fill();
+    c.fillStyle = '#1f2937'; rr2(c, 4, -7, 14, 14, 7); c.fill(); c.fillStyle = T.color; c.fillRect(4, -6, 10, 12);
+    c.fillStyle = '#111827'; c.beginPath(); c.arc(8, 0, 4, 0, 7); c.fill(); c.restore(); }
+  c.fillStyle = '#fde68a'; c.beginPath(); c.arc(tr.type === 'express' ? 23 : 19, 0, 3, 0, 7); c.fill();
   c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-14, -8, 22, 4);
   c.restore();
-  if (tr.state === 'move' && ui.running && Math.random() < .5) smoke.push({ x: x + Math.cos(ang) * 11, y: y + Math.sin(ang) * 11, age: 0, s: 6 + Math.random() * 4 });
+  if (P.moving && ui.running && tr.type !== 'express' && Math.random() < .5) smoke.push({ x: x + Math.cos(ang) * 11, y: y + Math.sin(ang) * 11, age: 0, s: 6 + Math.random() * 4 });
 }
 let smoke = [], coins = [];
 function draw() {
@@ -257,7 +259,7 @@ function explainFirst() {
   const ex = (f, title, lead, tail) => { ui.running = false; const L = S.line(G, f.line) || { a: G.towns[0].id, b: G.towns[1].id }, nm = tw(L.a).name + '–' + tw(L.b).name;
     modal(`<div class="kick">${esc(nm)} · ${f.miles} miles</div><h2>${title}</h2><p>${lead}</p>
       <div class="steps"><div><span>1</span><p><b>Revenue</b> (what the customer paid)<br>${f.cars} carload${f.cars === 1 ? '' : 's'} × ${$(f.pay)} each <small>(${f.miles} miles ÷ 10)</small><br>= <b>${$(f.rev)}</b></p></div>
-      <div><span>2</span><p><b>Trip cost</b> (fuel & crew)<br>$2K crew + ${$(f.fuel)} fuel <small>(${f.miles} miles ÷ 10)</small><br>= <b>${$(f.cost)}</b></p></div>
+      <div><span>2</span><p><b>Trip cost</b> (fuel & crew)<br>${$(f.crew)} crew + ${$(f.fuel)} fuel <small>(${f.miles} miles ÷ 10)</small><br>= <b>${$(f.cost)}</b></p></div>
       <div><span>3</span><p><b>Kept from this trip</b><br>${$(f.rev)} − ${$(f.cost)} = <b class="${f.rev >= f.cost ? 'pos' : 'negc'}">${$(f.rev - f.cost)}</b></p></div></div>
       <p>${tail}</p><button class="cta" data-m="ok">Got it, keep going</button>`, () => { ui.running = true; renderPanel(); hud(); });
     renderPanel(); };
@@ -269,7 +271,7 @@ function hud() {
   if (!G) return; const L = LV[LI];
   const c = document.getElementById('cash'); if (!c) return;
   c.classList.toggle('neg', G.cash < 0); c.querySelector('b').textContent = $(G.cash);
-  document.getElementById('qtxt').textContent = `Quarter ${G.q} of ${L.quarters}`;
+  document.getElementById('qtxt').textContent = `Quarter ${G.q} of ${L.quarters} · day ${Math.min(90, Math.floor(G.t / K.Q_LEN * 90))} of 90`;
   document.getElementById('qfill').style.width = Math.min(100, G.t / K.Q_LEN * 100) + '%';
   document.getElementById('spd').textContent = ui.running ? ui.speed + '×' : '';
   document.getElementById('spd').innerHTML = ui.running ? (ui.speed + '×') : '';
@@ -291,7 +293,7 @@ function coachText() {
   if (G.cash < 0) return '<b>Cash is below zero!</b> Sell a train' + (L.loans ? ' or borrow from the Bank' : '') + ' before the next quarter starts.';
   if (L.tutorial && G.q === 1) {
     if (!G.lines.length) return ui.sel === 'mil' ? 'Now tap <b>Ashford</b>, the other big town. Big towns at both ends fill trains.' : 'Hi, I’m Dot, your dispatcher. Tap <b>Millbrook</b> to start your first line.';
-    if (!G.lines.some(l => l.trains.length)) return 'Track’s down! Tap the line, then <b>+ Train</b>. Trains cost $150K.';
+    if (!G.lines.some(l => l.trains.length)) return 'Track’s down! Now pick a train: tap the line, then <b>Add train</b>. Each card shows exactly how many trips it makes and what it earns.';
     if (!ui.running && G.t === 0) return 'Press <b>Start quarter</b> and watch the money roll in.';
   }
   if (!ui.running && G.t === 0) return G.q === 1 ? 'Tap a town, then another, to lay track. Tap a line to add trains. Press <b>Start</b> when ready.' : 'Make your changes, then start the quarter. ' + TIPS[L.id];
@@ -302,24 +304,25 @@ function renderPanel() {
   if (ui.prop) {
     const [a, b] = ui.prop, c = S.lineCost(G, a, b), A = tw(a), B = tw(b);
     p.innerHTML = `<div class="ph"><h3>${esc(A.name)} – ${esc(B.name)}</h3><small>${c.miles} miles</small></div>
-      <div class="mini"><div><small>Track cost</small><b>${$(c.cost)}</b></div><div><small>Pay per carload</small><b>${$(S.carPay(c.miles))}</b></div><div><small>Full train (4)</small><b>${$(4 * S.carPay(c.miles))}</b></div><div><small>Trip cost</small><b>${$(S.tripCost(G, c.miles))}</b></div></div>
-      <div style="font-size:13px;color:#5b6478;margin-top:6px">${c.miles} miles: each carload pays ${c.miles} ÷ 10 = ${$(S.carPay(c.miles))}. A trip costs $2K crew + ${$(S.tripCost(G, c.miles) - K.CREW)} fuel. A full train keeps ${$(4 * S.carPay(c.miles) - S.tripCost(G, c.miles))}.</div>
+      <div class="mini"><div><small>Track cost</small><b>${$(c.cost)}</b></div><div><small>Pay per carload</small><b>${$(S.carPay(c.miles))}</b></div><div><small>Cargo/quarter</small><b>${S.supply(G, a) + S.supply(G, b)}</b></div><div><small>Upkeep/qtr</small><b>${$(c.miles * K.TRACK_UPKEEP)}</b></div></div>
+      <div style="font-size:13px;color:#5b6478;margin-top:6px">${c.miles} miles, so each carload pays ${c.miles} ÷ 10 = ${$(S.carPay(c.miles))}. ${esc(A.name)} ships ${S.supply(G, a)} carloads a quarter and ${esc(B.name)} ships ${S.supply(G, b)}. After building you’ll compare trains.</div>
       <div class="row"><button class="btn" data-a="cancel">Cancel</button><button class="btn amb" data-a="build" ${G.cash < c.cost ? 'disabled' : ''}>Build ${$(c.cost)}</button></div>`;
     return;
   }
   if (ui.line) { const l = S.line(G, ui.line); if (!l) { ui.line = null; return renderPanel(); }
     const A = tw(l.a), B = tw(l.b), lastL = (G.history[G.history.length - 1] || { lines: {} }).lines[l.id];
     const sellGet = l.trains.length ? Math.round(l.trains[l.trains.length - 1].book * K.SELL_PCT) : 0;
-    p.innerHTML = `<div class="ph"><h3>${esc(A.name)} – ${esc(B.name)}</h3><small>${l.miles} mi · ${l.trains.length} train${l.trains.length === 1 ? '' : 's'}</small></div>
+    const tl = l.trains.length ? Object.entries(l.trains.reduce((m, t) => (m[S.TYPES[t.type].name] = (m[S.TYPES[t.type].name] || 0) + 1, m), {})).map(([n, k]) => k + ' ' + n).join(', ') : 'no trains';
+    p.innerHTML = `<div class="ph"><h3>${esc(A.name)} – ${esc(B.name)}</h3><small>${l.miles} mi · ${tl}</small></div>
       <div class="mini" id="lstats"></div>
       <div style="font-size:13px;color:#5b6478;margin-top:6px">${lastL ? `Last quarter line profit: <b class="${lastL.profit >= 0 ? 'pos' : 'negc'}">${$(lastL.profit)}</b> (after upkeep & depreciation)` : 'This quarter so far, before fixed costs.'}</div>
-      <div class="row"><button class="btn pri" data-a="train" ${G.cash < K.TRAIN_COST ? 'disabled' : ''}>+ Train ${$(K.TRAIN_COST)}</button>
+      <div class="row"><button class="btn pri" data-a="train">Add train</button>
       <button class="btn" data-a="sell" ${l.trains.length ? '' : 'disabled'}>Sell train +${$(sellGet)}</button>
       <button class="btn red" data-a="close">${ui.armClose ? 'Tap to confirm' : 'Close line'}</button></div>`;
     linePanelStats(); return; }
   if (ui.sel) { const t = tw(ui.sel);
     p.innerHTML = `<div class="ph"><h3>${esc(t.name)} ${'●'.repeat(t.size)}</h3><small>${['', 'small town', 'mid-size town', 'big town'][t.size]}</small></div>
-      <div class="coach">${DOT}<p>${coachText().startsWith('Now tap') ? coachText() : `Tap another town to lay track from ${esc(t.name)}. Bigger towns ship more cargo.`}</p></div>
+      <div class="coach">${DOT}<p>${coachText().startsWith('Now tap') ? coachText() : `${esc(t.name)} ships <b>${S.supply(G, t.id)} carloads a quarter</b> down each line it has. Tap another town to lay track from here.`}</p></div>
       <div class="row"><button class="btn" data-a="cancel">Cancel</button></div>`; return; }
   p.innerHTML = `<div class="coach">${DOT}<p>${coachText()}</p></div>
     <div class="row"><button class="btn" data-a="books">📒 Books</button>${L.loans ? `<button class="btn" data-a="bank">🏦 Bank${G.debt ? ' · ' + $(G.debt) : ''}</button>` : ''}${ui.running ? `<button class="btn" data-a="pause">Pause</button>` : ''}</div>`;
@@ -337,8 +340,8 @@ function onClick(e) {
   else if (a === 'pause') ui.running = false;
   else if (a === 'speed') ui.speed = ui.speed === 1 ? 2 : ui.speed === 2 ? 4 : 1;
   else if (a === 'cancel') { ui.sel = null; ui.prop = null; }
-  else if (a === 'build') { const l = S.addLine(G, ui.prop[0], ui.prop[1]); ui.prop = null; if (l) { ui.line = l.id; buzz(15); } }
-  else if (a === 'train') { if (S.addTrain(G, ui.line)) buzz(15); }
+  else if (a === 'build') { const l = S.addLine(G, ui.prop[0], ui.prop[1]); ui.prop = null; if (l) { ui.line = l.id; buzz(15); renderPanel(); hud(); return picker(l); } }
+  else if (a === 'train') return picker(S.line(G, ui.line));
   else if (a === 'sell') S.sellTrain(G, ui.line);
   else if (a === 'close') { if (!ui.armClose) ui.armClose = true; else { S.closeLine(G, ui.line); ui.line = null; ui.armClose = false; } }
   else if (a === 'books') return books();
@@ -385,15 +388,40 @@ function pnlMath(p) {
     rev: list(l => `${nm(l)}: ${l.cars} carloads × ${$(l.pay)} = ${$(l.rev)}`),
     trip: list(l => `${nm(l)}: ${l.trips} trips × ${$(l.tripCost)} = ${$(l.trip)}`),
     contrib: `${$(p.rev)} revenue − ${$(p.trip)} trip costs`,
-    upkeep: `track ${$(p.track)} ($1K per 10 miles) + ${trains} train${trains === 1 ? '' : 's'} × $6K`,
+    upkeep: `track ${$(p.track)} ($1K per 10 miles) + train upkeep ${$(p.maint)}${typeList(p, 'maint')}`,
     overhead: 'same bill every quarter',
     ebitda: `${$(p.contrib)} − ${$(p.upkeep)} upkeep${p.overhead ? ' − ' + $(p.overhead) + ' head office' : ''}`,
-    dep: `${trains} train${trains === 1 ? '' : 's'} × $15K ($150K ÷ 10) + track ${$(trackCost)} ÷ 20`,
+    dep: `trains${typeList(p, 'dep')} + track ${$(trackCost)} ÷ 20`,
     ebit: `${$(p.ebitda)} − ${$(p.dep)} depreciation`,
     interest: `${$(p.debt)} owed × ${r(p.rate * 100)}%`,
     oneTime: 'write-offs from closing lines, gains or losses selling trains',
     net: `${$(p.ebit)}${p.interest ? ' − ' + $(p.interest) + ' interest' : ''}${p.oneTime ? (p.oneTime < 0 ? ' − ' : ' + ') + $(Math.abs(p.oneTime)) + ' one-time' : ''}`
   };
+}
+function typeList(p, what) {
+  const m = {}; (p.trainList || []).forEach(t => m[t] = (m[t] || 0) + 1);
+  const parts = Object.entries(m).map(([t, k]) => { const T = S.TYPES[t]; return what === 'maint' ? `${k} ${T.name} × ${$(T.maint)}` : `${k} ${T.name} × ${$(T.cost / 10)} (${$(T.cost)} ÷ 10)`; });
+  return parts.length ? ' (' + parts.join(' + ') + ')' : '';
+}
+/* Compare train types for a line, with the full trip math, then buy one. */
+function picker(l) {
+  if (!l) return; const A = tw(l.a), B = tw(l.b), pl = S.plan(G, l.a, l.b), pay = S.carPay(l.miles);
+  const card = o => { const T = S.TYPES[o.type], fA = Math.ceil(o.trips / 2), fB = Math.floor(o.trips / 2), limited = o.cars < o.full;
+    return `<div class="tcard" style="border-color:${T.color}"><div class="th"><b style="color:${T.color}">${T.name}</b><span>${$(T.cost)}</span></div>
+    <div class="tsub">${T.blurb} ${T.speed} miles a day · holds ${T.cars} carloads · crew ${$(T.crew)} a trip</div>
+    <ol class="tm"><li>One trip: ${l.miles} ÷ ${T.speed} = ${l.miles / T.speed} days moving + 3 days loading = <b>${o.days} days</b></li>
+    <li>Trips a quarter: 90 ÷ ${o.days} = ${90 % o.days ? r(90 / o.days) + ', so <b>' + o.trips + ' full trips</b>' : '<b>' + o.trips + ' trips</b>'}</li>
+    <li>Carloads: ${o.trips} × ${T.cars} = ${o.full} seats${limited ? `, but only <b>${o.cars}</b> carloads of cargo to fill them` : ` = <b>${o.cars} carloads</b>`}</li>
+    <li>Revenue: ${o.cars} × ${$(pay)} = <b>${$(o.rev)}</b></li>
+    <li>Trip costs: ${o.trips} × ${$(S.tripCost(G, l.miles, o.type))} = <b>${$(o.cost)}</b></li>
+    <li>Kept: ${$(o.rev)} − ${$(o.cost)} = <b class="${o.kept >= 0 ? 'pos' : 'negc'}">${$(o.kept)}</b> a quarter</li></ol>
+    <div class="tsub">Then upkeep ${$(T.maint)} and depreciation ${$(T.cost / 10)} a quarter → about <b class="${o.profit >= 0 ? 'pos' : 'negc'}">${$(o.profit)}</b> profit</div>
+    <button class="btn pri" data-m="buy:${o.type}" ${G.cash < T.cost ? 'disabled' : ''} style="width:100%;margin-top:8px">${G.cash < T.cost ? 'Not enough cash' : 'Buy ' + T.name + ' ' + $(T.cost)}</button></div>`; };
+  modal(`<div class="kick">${esc(A.name)} – ${esc(B.name)} · ${l.miles} miles</div><h2>Pick a train</h2>
+    <p style="margin-top:0">Each carload pays <b>${$(pay)}</b> (${l.miles} ÷ 10). ${esc(A.name)} ships <b>${S.supply(G, l.a)}</b> carloads a quarter, ${esc(B.name)} ships <b>${S.supply(G, l.b)}</b>. A quarter is 90 days.</p>
+    ${l.trains.length ? `<div class="goalcard">This line already has ${l.trains.length} train${l.trains.length === 1 ? '' : 's'}. These numbers are for one train on its own; trains on the same line share the cargo, so each gets less.</div>` : ''}
+    <div class="tcards">${pl.map(card).join('')}</div><p style="font-size:14px">Cash: <b>${$(G.cash)}</b></p><button class="cta ghost" style="color:#10233f;background:#eef2f8" data-m="x">Not now</button>`,
+    v => { if (v.startsWith('buy:')) { if (S.addTrain(G, l.id, false, v.slice(4))) buzz(15); } renderPanel(); hud(); });
 }
 function pnlTable(p, hl) {
   const m = pnlMath(p);
