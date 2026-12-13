@@ -45,7 +45,7 @@ const ICO = {
   pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>'
 };
 const TIPS = {
-  revenue: 'Each delivery pops up what it made after fuel & crew. Long runs between big towns earn the most.',
+  revenue: 'Each pop-up shows what a trip kept: carloads × pay, minus trip cost. Long runs between big towns earn the most.',
   contrib: 'Green pop-ups made money after fuel & crew; red ones lost it. Short hops are the usual culprits.',
   fixed: 'Upkeep and the $60K head office hit at quarter end, trips or no trips. You need enough contribution to cover them.',
   capex: 'A train costs $150K cash today, but the P&L only takes $15K a quarter as depreciation.',
@@ -56,7 +56,7 @@ const TIPS = {
 };
 const HL = { revenue: ['rev'], contrib: ['trip', 'contrib'], fixed: ['upkeep', 'overhead', 'ebitda'], capex: ['dep', 'ebit'], debt: ['interest', 'net'], cut: ['oneTime', 'net'], roi: ['ebit'], value: ['ebitda'] };
 const ROWS = [
-  ['rev', 'Revenue', 'tons × miles × $10'], ['trip', 'Fuel & crew', '$2K crew + $120 a mile, every trip', -1], ['contrib', 'Contribution', '', 0, 1],
+  ['rev', 'Revenue', 'carloads × pay per carload'], ['trip', 'Fuel & crew', '$2K crew + $1K fuel per 10 miles, every trip', -1], ['contrib', 'Contribution', '', 0, 1],
   ['upkeep', 'Track & train upkeep', 'fixed: paid even if trains sit', -1], ['overhead', 'Head office', 'fixed', -1], ['ebitda', 'Cash profit (EBITDA)', '', 0, 1],
   ['dep', 'Depreciation', 'trains over 10 quarters, track over 20', -1], ['ebit', 'Operating profit', '', 0, 1],
   ['interest', 'Interest', 'debt × rate', -1], ['oneTime', 'One-time items', 'write-offs, gains on sales'], ['net', 'Net profit', '', 0, 1]
@@ -88,7 +88,8 @@ function home() {
 let cv, cx, bg, wrapEl, dpr = 1, scale = 1, ox = 0, oy = 0, tick = 0;
 function startLevel(i) {
   LI = i; const L = LV[i]; G = S.newGame(L); view = 'play';
-  ui = { sel: null, line: null, prop: null, running: false, speed: 1, modal: false, armClose: false, last: null };
+  ui = { sel: null, line: null, prop: null, running: false, speed: 1, modal: false, armClose: false, last: null, seenFirst: LI > 0, seenLoss: LI > 1 };
+  smoke = []; coins = [];
   lv(L.id).tries++; save();
   app.innerHTML = `<div class="hud"><a class="ibtn hubhome-skip" data-a="home" aria-label="Levels">${ICO.home}</a>
    <div class="ttl"><b>${esc(L.title)}</b><small id="qtxt"></small><div class="qbar"><i id="qfill"></i></div></div>
@@ -109,72 +110,129 @@ function resize() {
 addEventListener('resize', () => { if (view === 'play') resize(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && ui.running) { ui.running = false; renderPanel(); hud(); } });
 
-function seeded(n) { let s = n * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function seeded(n) { let s = Math.abs(Math.round(n)) * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
 function drawBg() {
   bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height; const b = bg.getContext('2d');
-  b.fillStyle = '#6fa35e'; b.fillRect(0, 0, bg.width, bg.height);
   b.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr);
-  const r = seeded(LI + 3), towns = G.towns;
-  b.fillStyle = '#7cb36a'; b.fillRect(-ox / scale, -oy / scale, W + 2 * ox / scale, H + 2 * oy / scale);
-  for (let i = 0; i < 70; i++) { b.fillStyle = r() < .5 ? 'rgba(255,255,230,.10)' : 'rgba(20,60,20,.08)'; b.beginPath(); b.arc(r() * W, r() * H, 40 + r() * 120, 0, 7); b.fill(); }
+  const r = seeded(LI + 3), towns = G.towns, X0 = -ox / scale, Y0 = -oy / scale, WW = W + 2 * ox / scale, HH = H + 2 * oy / scale;
+  const gr = b.createLinearGradient(0, Y0, 0, Y0 + HH); gr.addColorStop(0, '#8cc274'); gr.addColorStop(1, '#6ea65c');
+  b.fillStyle = gr; b.fillRect(X0, Y0, WW, HH);
   const near = (x, y, d) => towns.some(t => Math.hypot(t.x - x, t.y - y) < d);
-  for (let i = 0; i < 2; i++) { let x, y, k = 0; do { x = 100 + r() * 800; y = 100 + r() * 1100; } while (near(x, y, 190) && ++k < 40);
-    b.fillStyle = '#5aa4d6'; b.beginPath(); b.ellipse(x, y, 55 + r() * 40, 35 + r() * 25, r() * 3, 0, 7); b.fill(); b.strokeStyle = 'rgba(255,255,255,.35)'; b.lineWidth = 3; b.stroke(); }
-  for (let i = 0; i < 10; i++) { const x = r() * W, y = r() * H; if (near(x, y, 120)) continue; b.fillStyle = '#5f8f4e'; b.beginPath(); b.moveTo(x - 40, y + 20); b.lineTo(x, y - 30); b.lineTo(x + 40, y + 20); b.fill(); b.fillStyle = 'rgba(255,255,255,.15)'; b.beginPath(); b.moveTo(x, y - 30); b.lineTo(x + 10, y - 17); b.lineTo(x - 8, y - 17); b.fill(); }
-  for (let i = 0; i < 220; i++) { const x = r() * W, y = r() * H; if (near(x, y, 75)) continue; b.fillStyle = 'rgba(0,0,0,.15)'; b.beginPath(); b.arc(x + 3, y + 4, 9, 0, 7); b.fill(); b.fillStyle = r() < .5 ? '#3f7a3a' : '#4d8a43'; b.beginPath(); b.arc(x, y, 9, 0, 7); b.fill(); }
+  // farm fields with crop rows
+  const crops = ['#c9d97a', '#a8c968', '#d8c37a', '#9fc46a', '#b9d488'];
+  for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * H, w = 90 + r() * 120, h = 60 + r() * 90, a = (r() - .5) * .6; if (near(x, y, 150)) continue;
+    b.save(); b.translate(x, y); b.rotate(a); b.fillStyle = crops[i % crops.length]; b.globalAlpha = .75; b.fillRect(-w / 2, -h / 2, w, h);
+    b.strokeStyle = 'rgba(80,100,40,.25)'; b.lineWidth = 3; b.beginPath(); for (let k = -w / 2 + 8; k < w / 2; k += 11) { b.moveTo(k, -h / 2 + 4); b.lineTo(k, h / 2 - 4); } b.stroke();
+    b.globalAlpha = 1; b.strokeStyle = 'rgba(90,70,40,.35)'; b.lineWidth = 3; b.strokeRect(-w / 2, -h / 2, w, h); b.restore(); }
+  // a winding river
+  b.lineCap = 'round'; const ry = 150 + r() * 1000, pts = [[X0 - 20, ry]]; for (let k = 1; k <= 5; k++) pts.push([X0 + WW * k / 5, ry + (r() - .5) * 420]);
+  [[34, '#4f93c4'], [24, '#6fb3e0'], [6, 'rgba(255,255,255,.35)']].forEach(([w, c]) => { b.strokeStyle = c; b.lineWidth = w; b.beginPath(); b.moveTo(pts[0][0], pts[0][1]);
+    for (let k = 1; k < pts.length; k++) { const mx = (pts[k - 1][0] + pts[k][0]) / 2, my = (pts[k - 1][1] + pts[k][1]) / 2; b.quadraticCurveTo(pts[k - 1][0], pts[k - 1][1], mx, my); } b.lineTo(pts[5][0], pts[5][1]); b.stroke(); });
+  // hills
+  for (let i = 0; i < 9; i++) { const x = r() * W, y = r() * H, s = 40 + r() * 40; if (near(x, y, 140)) continue;
+    b.fillStyle = 'rgba(0,0,0,.12)'; b.beginPath(); b.ellipse(x + 8, y + s * .55, s * 1.1, s * .35, 0, 0, 7); b.fill();
+    b.fillStyle = '#5e9150'; b.beginPath(); b.moveTo(x - s, y + s * .5); b.quadraticCurveTo(x - s * .3, y - s * .9, x, y - s * .7); b.quadraticCurveTo(x + s * .4, y - s * .9, x + s, y + s * .5); b.fill();
+    b.fillStyle = 'rgba(255,255,255,.18)'; b.beginPath(); b.moveTo(x - s * .5, y); b.quadraticCurveTo(x - s * .2, y - s * .75, x, y - s * .7); b.quadraticCurveTo(x - s * .1, y - s * .3, x - s * .5, y); b.fill(); }
+  // trees in clumps
+  for (let c = 0; c < 22; c++) { const cx0 = r() * W, cy0 = r() * H; for (let i = 0; i < 9; i++) { const x = cx0 + (r() - .5) * 120, y = cy0 + (r() - .5) * 90; if (near(x, y, 95)) continue; tree(b, x, y, 10 + r() * 6, r()); } }
+  // soft vignette
+  b.setTransform(1, 0, 0, 1, 0, 0); const vg = b.createRadialGradient(bg.width / 2, bg.height / 2, bg.height * .3, bg.width / 2, bg.height / 2, bg.height * .75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,30,20,.28)'); b.fillStyle = vg; b.fillRect(0, 0, bg.width, bg.height);
+}
+function tree(b, x, y, s, k) {
+  b.fillStyle = 'rgba(0,0,0,.18)'; b.beginPath(); b.ellipse(x + s * .4, y + s * .9, s, s * .45, 0, 0, 7); b.fill();
+  b.fillStyle = '#6b4a2b'; b.fillRect(x - 2, y, 4, s * .8);
+  if (k < .35) { b.fillStyle = '#2f6b34'; b.beginPath(); b.moveTo(x, y - s * 1.6); b.lineTo(x + s * .9, y + s * .3); b.lineTo(x - s * .9, y + s * .3); b.fill(); b.fillStyle = '#3d8441'; b.beginPath(); b.moveTo(x, y - s * 1.6); b.lineTo(x + s * .3, y + s * .3); b.lineTo(x - s * .9, y + s * .3); b.fill(); }
+  else { b.fillStyle = '#3a7a3a'; b.beginPath(); b.arc(x, y - s * .3, s, 0, 7); b.fill(); b.fillStyle = '#4f9a46'; b.beginPath(); b.arc(x - s * .3, y - s * .6, s * .6, 0, 7); b.fill(); }
 }
 const tw = id => S.town(G, id);
 function track(c, l, sel) {
   const A = tw(l.a), B = tw(l.b), dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, px = -uy, py = ux;
-  if (sel) { c.strokeStyle = 'rgba(245,158,11,.6)'; c.lineWidth = 36; c.lineCap = 'round'; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke(); }
-  c.strokeStyle = '#9b8466'; c.lineWidth = 16; c.lineCap = 'butt'; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
-  c.strokeStyle = '#5b4632'; c.lineWidth = 3; c.beginPath();
-  for (let d = 8; d < len; d += 16) { const x = A.x + ux * d, y = A.y + uy * d; c.moveTo(x + px * 10, y + py * 10); c.lineTo(x - px * 10, y - py * 10); } c.stroke();
-  c.strokeStyle = '#e2e8f0'; c.lineWidth = 2.6; c.beginPath();
-  for (const o of [-5, 5]) { c.moveTo(A.x + px * o, A.y + py * o); c.lineTo(B.x + px * o, B.y + py * o); } c.stroke();
+  if (sel) { c.strokeStyle = 'rgba(245,158,11,.6)'; c.lineWidth = 38; c.lineCap = 'round'; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke(); }
+  c.lineCap = 'butt'; c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 20; c.beginPath(); c.moveTo(A.x + 3, A.y + 4); c.lineTo(B.x + 3, B.y + 4); c.stroke();
+  c.strokeStyle = '#a89274'; c.lineWidth = 18; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke();
+  c.strokeStyle = '#6b4f36'; c.lineWidth = 4; c.beginPath();
+  for (let d = 8; d < len; d += 15) { const x = A.x + ux * d, y = A.y + uy * d; c.moveTo(x + px * 11, y + py * 11); c.lineTo(x - px * 11, y - py * 11); } c.stroke();
+  c.strokeStyle = '#eef2f7'; c.lineWidth = 2.8; c.beginPath();
+  for (const o of [-5.5, 5.5]) { c.moveTo(A.x + px * o, A.y + py * o); c.lineTo(B.x + px * o, B.y + py * o); } c.stroke();
+}
+function house(c, x, y, w, h, roof, tall) {
+  const d = w * .45; // isometric-ish side depth
+  c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x - w / 2 + 4, y + 2, w + d, 6);
+  c.fillStyle = '#e9dcc7'; c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w / 2 + d, y - d * .5); c.lineTo(x + w / 2 + d, y - h - d * .5); c.lineTo(x + w / 2, y - h); c.fill();
+  c.fillStyle = '#fff8ee'; c.fillRect(x - w / 2, y - h, w, h);
+  c.fillStyle = '#5b6b82'; for (let wx = x - w / 2 + 4; wx < x + w / 2 - 4; wx += 8) for (let wy = y - h + 4; wy < y - 6; wy += 9) c.fillRect(wx, wy, 4, 4);
+  c.fillStyle = roof; c.beginPath(); c.moveTo(x - w / 2 - 2, y - h); c.lineTo(x - w / 2 + d * .5, y - h - (tall ? 14 : 10)); c.lineTo(x + w / 2 + d * .5, y - h - (tall ? 14 : 10) - d * .5 + 4); c.lineTo(x + w / 2 + d, y - h - d * .5); c.lineTo(x + w / 2, y - h); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.moveTo(x + w / 2, y - h); c.lineTo(x + w / 2 + d * .5, y - h - (tall ? 14 : 10) - d * .5 + 4); c.lineTo(x + w / 2 + d, y - h - d * .5); c.fill();
 }
 function townArt(c, t, sel) {
-  const r = 34 + t.size * 10, rr = seeded(t.x + t.y);
-  if (sel) { c.strokeStyle = '#f59e0b'; c.lineWidth = 6; c.beginPath(); c.arc(t.x, t.y, r + 8 + Math.sin(tick * 5) * 3, 0, 7); c.stroke(); }
-  c.fillStyle = 'rgba(0,0,0,.15)'; c.beginPath(); c.ellipse(t.x + 4, t.y + 6, r, r * .8, 0, 0, 7); c.fill();
-  c.fillStyle = '#eadfc4'; c.beginPath(); c.ellipse(t.x, t.y, r, r * .8, 0, 0, 7); c.fill();
-  const roofs = ['#b91c1c', '#1d4ed8', '#c2410c', '#0f766e', '#7c3aed'];
+  const r = 40 + t.size * 12, rr = seeded(t.x * 7 + t.y);
+  if (sel) { c.strokeStyle = '#f59e0b'; c.lineWidth = 7; c.beginPath(); c.ellipse(t.x, t.y, r + 12 + Math.sin(tick * 5) * 4, (r + 12) * .8, 0, 0, 7); c.stroke(); }
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(t.x + 5, t.y + 8, r, r * .78, 0, 0, 7); c.fill();
+  c.fillStyle = '#d9c9a3'; c.beginPath(); c.ellipse(t.x, t.y, r, r * .78, 0, 0, 7); c.fill();
+  c.fillStyle = '#e8dcbc'; c.beginPath(); c.ellipse(t.x, t.y - 3, r - 6, r * .78 - 6, 0, 0, 7); c.fill();
+  const roofs = ['#c0392b', '#2e5fa8', '#d35400', '#16856f', '#8e44ad', '#b03a2e'];
   const n = t.size * 3 + 2, pts = [];
-  for (let i = 0; i < n; i++) { const a = rr() * 6.28, d = rr() * (r - 20); pts.push([t.x + Math.cos(a) * d, t.y + Math.sin(a) * d * .7]); }
-  pts.sort((p, q) => p[1] - q[1]).forEach((p, i) => { const w = 17 + (i % 3) * 4, h = 13 + (i % 2) * 6;
-    c.fillStyle = '#fff7ed'; c.fillRect(p[0] - w / 2, p[1] - h / 2, w, h);
-    c.fillStyle = roofs[i % roofs.length]; c.beginPath(); c.moveTo(p[0] - w / 2 - 2, p[1] - h / 2); c.lineTo(p[0], p[1] - h / 2 - 11); c.lineTo(p[0] + w / 2 + 2, p[1] - h / 2); c.fill(); });
+  for (let i = 0; i < n; i++) { const a = rr() * 6.28, d = Math.sqrt(rr()) * (r - 26); pts.push([t.x + Math.cos(a) * d, t.y + Math.sin(a) * d * .7 + 8, i]); }
+  if (t.size === 3) pts.push([t.x - 6, t.y + 2, 'tower']);
+  pts.sort((p, q) => p[1] - q[1]).forEach(p => {
+    if (p[2] === 'tower') { house(c, p[0], p[1], 16, 40, '#7f8c8d', true); c.fillStyle = '#f1c40f'; c.beginPath(); c.arc(p[0], p[1] - 28, 3.5, 0, 7); c.fill(); return; }
+    const i = p[2]; house(c, p[0], p[1], 18 + (i % 3) * 5, 14 + (i % 2) * 8, roofs[i % roofs.length]);
+  });
   c.font = '800 34px "Red Hat Display",system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const label = t.name + ' ' + '●'.repeat(t.size), lw = c.measureText(label).width + 26, ly = t.y + r * .8 + 26;
-  c.fillStyle = sel ? '#f59e0b' : 'rgba(16,35,63,.88)'; rr2(c, t.x - lw / 2, ly - 22, lw, 44, 22); c.fill();
+  const label = t.name + ' ' + '●'.repeat(t.size), lw = c.measureText(label).width + 26, ly = t.y + r * .78 + 28;
+  c.fillStyle = 'rgba(0,0,0,.25)'; rr2(c, t.x - lw / 2 + 2, ly - 19, lw, 44, 22); c.fill();
+  c.fillStyle = sel ? '#f59e0b' : '#10233f'; rr2(c, t.x - lw / 2, ly - 22, lw, 44, 22); c.fill();
   c.fillStyle = sel ? '#1a1300' : '#fff'; c.fillText(label, t.x, ly + 1);
 }
 function rr2(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function crate(c, x, y, s) { c.fillStyle = '#a0682a'; c.fillRect(x - s / 2, y - s / 2, s, s); c.strokeStyle = '#6e4519'; c.lineWidth = 2; c.strokeRect(x - s / 2, y - s / 2, s, s); c.beginPath(); c.moveTo(x - s / 2, y - s / 2); c.lineTo(x + s / 2, y + s / 2); c.stroke(); }
+/* Waiting cargo: one crate per carload ready at each end of each line. */
+function cargoPiles(c) {
+  G.lines.forEach(l => ['a', 'b'].forEach(end => {
+    const T = tw(l[end]), O = tw(end === 'a' ? l.b : l.a), dx = O.x - T.x, dy = O.y - T.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, rad = 52 + T.size * 12;
+    const n = Math.min(12, Math.floor(l.pool[end] / K.CAR)), bx = T.x + ux * (rad + 22) - uy * 30, by = T.y + uy * (rad + 22) + ux * 30;
+    for (let i = 0; i < n; i++) crate(c, bx + (i % 4) * 15 - 22, by - Math.floor(i / 4) * 14, 13);
+  }));
+}
 function trainArt(c, l, tr, k) {
   const A = tw(l.a), B = tw(l.b), x = A.x + (B.x - A.x) * tr.pos, y = A.y + (B.y - A.y) * tr.pos;
   const ang = Math.atan2(B.y - A.y, B.x - A.x) + (tr.dir < 0 ? Math.PI : 0);
-  c.save(); c.translate(x, y); c.rotate(ang); c.scale(1.7, 1.7);
-  const body = ['#c2410c', '#1d4ed8', '#15803d', '#7c3aed'][k % 4], fill = tr.state === 'move' ? tr.load / K.TRAIN_CAP : 0;
-  for (let j = 1; j <= 2; j++) { const cx0 = -j * 26; c.fillStyle = '#475569'; rr2(c, cx0 - 11, -8, 22, 16, 3); c.fill();
-    if (fill > 0) { c.fillStyle = '#a16207'; rr2(c, cx0 - 9, -6, 18 * Math.min(1, fill * 1.05), 12, 2); c.fill(); } }
-  c.fillStyle = body; rr2(c, -13, -9, 28, 18, 4); c.fill(); c.fillStyle = '#1f2937'; c.fillRect(6, -6, 6, 12); c.fillStyle = '#fde68a'; c.fillRect(13, -3, 3, 6);
+  c.save(); c.translate(x, y); c.rotate(ang); c.scale(1.45, 1.45);
+  const body = ['#c2410c', '#1d4ed8', '#15803d', '#7c3aed'][k % 4], cars = tr.state === 'move' ? Math.round(tr.load / K.CAR) : 0;
+  c.fillStyle = 'rgba(0,0,0,.25)'; rr2(c, -118, -8, 154, 22, 6); c.fill();
+  for (let j = 0; j < 4; j++) { const x0 = -30 - j * 22;
+    c.fillStyle = '#4b5563'; rr2(c, x0 - 10, -9, 20, 18, 3); c.fill(); c.fillStyle = '#374151'; c.fillRect(x0 - 8, -7, 16, 14);
+    if (j < cars) { crate(c, x0 - 3.5, -2.5, 7.5); crate(c, x0 + 3.5, 2.5, 7.5); crate(c, x0 + 3.5, -2.5, 7.5); crate(c, x0 - 3.5, 2.5, 7.5); } }
+  c.fillStyle = body; rr2(c, -16, -10, 26, 20, 4); c.fill();
+  c.fillStyle = '#1f2937'; rr2(c, 4, -7, 14, 14, 7); c.fill(); c.fillStyle = body; c.fillRect(4, -6, 10, 12);
+  c.fillStyle = '#111827'; c.beginPath(); c.arc(8, 0, 4, 0, 7); c.fill();
+  c.fillStyle = '#fde68a'; c.beginPath(); c.arc(19, 0, 3, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-14, -8, 22, 4);
   c.restore();
-  if (tr.state === 'move' && ui.running) { const sx = x - Math.cos(ang) * 4, sy = y - Math.sin(ang) * 4; c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(sx, sy - 24 - (tick * 40 % 14), 8, 0, 7); c.fill(); }
+  if (tr.state === 'move' && ui.running && Math.random() < .5) smoke.push({ x: x + Math.cos(ang) * 11, y: y + Math.sin(ang) * 11, age: 0, s: 6 + Math.random() * 4 });
 }
+let smoke = [], coins = [];
 function draw() {
   const c = cx; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bg, 0, 0);
   c.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr);
-  if (ui.prop) { const A = tw(ui.prop[0]), B = tw(ui.prop[1]); c.setLineDash([16, 12]); c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke(); c.setLineDash([]); }
+  if (ui.prop) { const A = tw(ui.prop[0]), B = tw(ui.prop[1]); c.setLineDash([18, 14]); c.lineDashOffset = -tick * 40; c.strokeStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke(); c.setLineDash([]); }
   G.lines.forEach(l => track(c, l, ui.line === l.id));
   G.towns.forEach(t => townArt(c, t, ui.sel === t.id || (ui.prop && ui.prop.includes(t.id))));
+  cargoPiles(c);
   G.lines.forEach(l => l.trains.forEach((tr, k) => trainArt(c, l, tr, k)));
+  smoke = smoke.filter(p => p.age < 1.4); smoke.forEach(p => { c.fillStyle = `rgba(255,255,255,${.55 * (1 - p.age / 1.4)})`; c.beginPath(); c.arc(p.x + p.age * 10, p.y - p.age * 30, p.s + p.age * 10, 0, 7); c.fill(); });
   const last = G.history[G.history.length - 1];
-  if (last) G.lines.forEach(l => { const s = last.lines[l.id]; if (!s) return; const A = tw(l.a), B = tw(l.b), len = Math.hypot(B.x - A.x, B.y - A.y), x = (A.x + B.x) / 2 - (B.y - A.y) / len * 34, y = (A.y + B.y) / 2 + (B.x - A.x) / len * 34;
+  if (last) G.lines.forEach(l => { const s = last.lines[l.id]; if (!s) return; const A = tw(l.a), B = tw(l.b), len = Math.hypot(B.x - A.x, B.y - A.y), x = (A.x + B.x) / 2 - (B.y - A.y) / len * 36, y = (A.y + B.y) / 2 + (B.x - A.x) / len * 36;
     const txt = (s.profit >= 0 ? '+' : '') + $(s.profit); c.font = '800 30px "Red Hat Display",system-ui'; const w = c.measureText(txt).width + 20;
     c.fillStyle = s.profit >= 0 ? '#15803d' : '#dc2626'; rr2(c, x - w / 2, y - 20, w, 40, 10); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x, y + 1); });
-  G.pops = G.pops.filter(p => p.age < 1.8);
-  G.pops.forEach(p => { const t = tw(p.town), a = Math.max(0, 1 - p.age / 1.8); c.globalAlpha = a; c.font = '800 40px "Red Hat Display",system-ui'; c.textAlign = 'center';
-    const txt = (p.net >= 0 ? '+' : '') + $(p.net); c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.5)'; c.strokeText(txt, t.x, t.y - 60 - p.age * 55); c.fillStyle = p.net >= 0 ? '#bbf7d0' : '#fecaca'; c.fillText(txt, t.x, t.y - 60 - p.age * 55); c.globalAlpha = 1; });
+  G.pops = G.pops.filter(p => p.age < 2.2);
+  G.pops.forEach(p => { const t = tw(p.town), a = Math.max(0, 1 - p.age / 2.2), yy = t.y - 70 - p.age * 45; c.globalAlpha = a; c.textAlign = 'center';
+    const txt = (p.net >= 0 ? '+' : '') + $(p.net); c.font = '800 42px "Red Hat Display",system-ui'; c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(txt, t.x, yy); c.fillStyle = p.net >= 0 ? '#bbf7d0' : '#fecaca'; c.fillText(txt, t.x, yy);
+    if (LI <= 1) { const sub = `${p.cars}×${$(p.pay)} − ${$(p.cost)}`; c.font = '700 24px "Red Hat Text",system-ui'; c.lineWidth = 5; c.strokeText(sub, t.x, yy + 30); c.fillStyle = '#fff'; c.fillText(sub, t.x, yy + 30); }
+    c.globalAlpha = 1; });
+  coins = coins.filter(k => k.age < 1); coins.forEach(k => { const e = k.age * k.age, x = k.x + (W + ox / scale - 40 - k.x) * e, y = k.y + (-oy / scale + 10 - k.y) * e - Math.sin(k.age * 3.14) * 120;
+    c.fillStyle = '#f59e0b'; c.beginPath(); c.arc(x, y, 13, 0, 7); c.fill(); c.strokeStyle = '#b45309'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#fde68a'; c.font = '800 16px "Red Hat Display"'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', x, y + 1); });
 }
 function startLoop() { cancelAnimationFrame(raf); lastT = performance.now(); const f = now => { const dt = Math.min(.1, (now - lastT) / 1000); lastT = now; frame(dt); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
 function stopLoop() { cancelAnimationFrame(raf); }
@@ -185,12 +243,27 @@ function frame(dt) {
   if (ui.running && !ui.modal) {
     const sim = dt * ui.speed; let ended = false, n = Math.ceil(sim / 0.05);
     for (let i = 0; i < n && !ended; i++) ended = S.step(G, sim / n);
-    G.pops.forEach(p => p.age += dt);
+    G.pops.forEach(p => { if (!p.seen) { p.seen = 1; if (p.net > 0) { const t = tw(p.town); coins.push({ x: t.x, y: t.y - 40, age: 0 }); bumpCash(); } } });
     if (ended) endQuarter();
-  } else G.pops.forEach(p => p.age += dt);
+    else explainFirst();
+  }
+  G.pops.forEach(p => p.age += dt); smoke.forEach(p => p.age += dt); coins.forEach(k => k.age += dt * 1.3);
   draw(); hudAcc += dt; if (hudAcc > .15) { hudAcc = 0; hud(); if (ui.line && ui.running) linePanelStats(); }
 }
 
+function bumpCash() { const c = document.getElementById('cash'); if (!c) return; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+/* Level 1-2: pause on the first delivery (and first losing trip) and walk through the math. */
+function explainFirst() {
+  const ex = (f, title, lead, tail) => { ui.running = false; const L = S.line(G, f.line) || { a: G.towns[0].id, b: G.towns[1].id }, nm = tw(L.a).name + '–' + tw(L.b).name;
+    modal(`<div class="kick">${esc(nm)} · ${f.miles} miles</div><h2>${title}</h2><p>${lead}</p>
+      <div class="steps"><div><span>1</span><p><b>Revenue</b> (what the customer paid)<br>${f.cars} carload${f.cars === 1 ? '' : 's'} × ${$(f.pay)} each <small>(${f.miles} miles ÷ 10)</small><br>= <b>${$(f.rev)}</b></p></div>
+      <div><span>2</span><p><b>Trip cost</b> (fuel & crew)<br>$2K crew + ${$(f.fuel)} fuel <small>(${f.miles} miles ÷ 10)</small><br>= <b>${$(f.cost)}</b></p></div>
+      <div><span>3</span><p><b>Kept from this trip</b><br>${$(f.rev)} − ${$(f.cost)} = <b class="${f.rev >= f.cost ? 'pos' : 'negc'}">${$(f.rev - f.cost)}</b></p></div></div>
+      <p>${tail}</p><button class="cta" data-m="ok">Got it, keep going</button>`, () => { ui.running = true; renderPanel(); hud(); });
+    renderPanel(); };
+  if (!ui.seenFirst && G.firstTrip) { ui.seenFirst = true; return ex(G.firstTrip, 'Your first delivery!', 'Here’s exactly where that pop-up number came from.', 'Every delivery does this same math. Add up all the revenue in a quarter and that’s the <b>Revenue</b> line on your P&L.'); }
+  if (!ui.seenLoss && G.firstLoss) { ui.seenLoss = true; return ex(G.firstLoss, 'That trip lost money', 'A red pop-up means the trip cost more than it earned. Here’s why:', 'Short lines pay little per carload, but the crew still costs $2K every trip. Long lines between big towns fix that.'); }
+}
 /* ---------- HUD + panel ---------- */
 function hud() {
   if (!G) return; const L = LV[LI];
@@ -229,7 +302,8 @@ function renderPanel() {
   if (ui.prop) {
     const [a, b] = ui.prop, c = S.lineCost(G, a, b), A = tw(a), B = tw(b);
     p.innerHTML = `<div class="ph"><h3>${esc(A.name)} – ${esc(B.name)}</h3><small>${c.miles} miles</small></div>
-      <div class="mini"><div><small>Track cost</small><b>${$(c.cost)}</b></div><div><small>Upkeep/qtr</small><b>${$(Math.round(c.miles * K.TRACK_UPKEEP))}</b></div><div><small>Per full trip</small><b>${$(K.TRAIN_CAP * c.miles * K.FARE)}</b></div><div><small>Trip cost</small><b>${$(K.CREW + K.FUEL * c.miles)}</b></div></div>
+      <div class="mini"><div><small>Track cost</small><b>${$(c.cost)}</b></div><div><small>Pay per carload</small><b>${$(S.carPay(c.miles))}</b></div><div><small>Full train (4)</small><b>${$(4 * S.carPay(c.miles))}</b></div><div><small>Trip cost</small><b>${$(S.tripCost(G, c.miles))}</b></div></div>
+      <div style="font-size:13px;color:#5b6478;margin-top:6px">${c.miles} miles: each carload pays ${c.miles} ÷ 10 = ${$(S.carPay(c.miles))}. A trip costs $2K crew + ${$(S.tripCost(G, c.miles) - K.CREW)} fuel. A full train keeps ${$(4 * S.carPay(c.miles) - S.tripCost(G, c.miles))}.</div>
       <div class="row"><button class="btn" data-a="cancel">Cancel</button><button class="btn amb" data-a="build" ${G.cash < c.cost ? 'disabled' : ''}>Build ${$(c.cost)}</button></div>`;
     return;
   }
@@ -251,9 +325,9 @@ function renderPanel() {
     <div class="row"><button class="btn" data-a="books">📒 Books</button>${L.loans ? `<button class="btn" data-a="bank">🏦 Bank${G.debt ? ' · ' + $(G.debt) : ''}</button>` : ''}${ui.running ? `<button class="btn" data-a="pause">Pause</button>` : ''}</div>`;
 }
 function linePanelStats() {
-  const el = document.getElementById('lstats'); if (!el) return; const s = G.cur.byLine[ui.line] || { trips: 0, rev: 0, trip: 0 };
+  const el = document.getElementById('lstats'); if (!el) return; const s = G.cur.byLine[ui.line] || { trips: 0, rev: 0, trip: 0, cars: 0 };
   const con = s.rev - s.trip;
-  el.innerHTML = `<div><small>Trips</small><b>${s.trips}</b></div><div><small>Revenue</small><b>${$(s.rev)}</b></div><div><small>Fuel & crew</small><b>${$(s.trip)}</b></div><div><small>Contribution</small><b class="${con >= 0 ? 'pos' : 'negc'}">${$(con)}</b></div>`;
+  el.innerHTML = `<div><small>Carloads</small><b>${s.cars}</b></div><div><small>Revenue</small><b>${$(s.rev)}</b></div><div><small>Fuel & crew</small><b>${$(s.trip)}</b></div><div><small>Contribution</small><b class="${con >= 0 ? 'pos' : 'negc'}">${$(con)}</b></div>`;
 }
 function onClick(e) {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
@@ -303,10 +377,29 @@ function intro() {
    <p style="font-size:14px;color:#5b6478">Hit the goal, then the board asks you 3 questions about your numbers. Get at least 2 right to win the level.</p>
    <button class="cta" data-m="ok">Let’s roll</button>`, () => { renderPanel(); hud(); });
 }
+function pnlMath(p) {
+  const nm = l => tw(l.a).name.split(' ')[0] + '–' + tw(l.b).name.split(' ')[0], ls = Object.values(p.lines).filter(l => l.trains || l.trips), more = ls.length > 3;
+  const list = f => ls.length ? (more ? ls.slice(0, 3).map(f).join('<br>') + '<br>+ ' + (ls.length - 3) + ' more' : ls.map(f).join('<br>')) : 'no trips yet';
+  const trains = p.trains, trackCost = ls.reduce((a, l) => a + l.cost, 0);
+  return {
+    rev: list(l => `${nm(l)}: ${l.cars} carloads × ${$(l.pay)} = ${$(l.rev)}`),
+    trip: list(l => `${nm(l)}: ${l.trips} trips × ${$(l.tripCost)} = ${$(l.trip)}`),
+    contrib: `${$(p.rev)} revenue − ${$(p.trip)} trip costs`,
+    upkeep: `track ${$(p.track)} ($1K per 10 miles) + ${trains} train${trains === 1 ? '' : 's'} × $6K`,
+    overhead: 'same bill every quarter',
+    ebitda: `${$(p.contrib)} − ${$(p.upkeep)} upkeep${p.overhead ? ' − ' + $(p.overhead) + ' head office' : ''}`,
+    dep: `${trains} train${trains === 1 ? '' : 's'} × $15K ($150K ÷ 10) + track ${$(trackCost)} ÷ 20`,
+    ebit: `${$(p.ebitda)} − ${$(p.dep)} depreciation`,
+    interest: `${$(p.debt)} owed × ${r(p.rate * 100)}%`,
+    oneTime: 'write-offs from closing lines, gains or losses selling trains',
+    net: `${$(p.ebit)}${p.interest ? ' − ' + $(p.interest) + ' interest' : ''}${p.oneTime ? (p.oneTime < 0 ? ' − ' : ' + ') + $(Math.abs(p.oneTime)) + ' one-time' : ''}`
+  };
+}
 function pnlTable(p, hl) {
+  const m = pnlMath(p);
   return `<table class="pnl">${ROWS.map(([k, label, note, sign, sub]) => { let v = p[k]; if (sign === -1) v = -v;
     if (k === 'oneTime' && !p.oneTime) return ''; if (k === 'interest' && !p.interest && !p.debt) return ''; if (k === 'overhead' && !p.overhead) return '';
-    return `<tr class="${sub ? 'sub' : ''} ${hl.includes(k) ? 'hl' : ''}"><td>${sub ? '= ' : sign === -1 ? '− ' : ''}${label}${note ? `<small>${note}</small>` : ''}</td><td data-num="${Math.abs(v)}" class="${sub ? (v >= 0 ? 'pos' : 'negc') : ''}">${$(v)}</td></tr>`; }).join('')}</table>`;
+    return `<tr class="${sub ? 'sub' : ''} ${hl.includes(k) ? 'hl' : ''}"><td>${sub ? '= ' : sign === -1 ? '− ' : ''}${label}<small>${m[k] || note}</small></td><td data-num="${Math.abs(v)}" class="${sub ? (v >= 0 ? 'pos' : 'negc') : ''}">${$(v)}</td></tr>`; }).join('')}</table>`;
 }
 function linesTable(p, cols) {
   const nm = id => tw(id).name, ls = Object.values(p.lines); if (!ls.length) return '';

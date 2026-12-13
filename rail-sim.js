@@ -5,15 +5,17 @@ const K = {
   Q_LEN: 40,          // seconds of play per quarter
   SPEED: 12,          // miles per second
   LOAD_TIME: 1.5,     // seconds at each station
-  FARE: 0.01,         // $K per ton-mile
+  FARE: 0.01,         // $K per ton-mile, so a 10-ton carload pays miles ÷ 10 ($K)
+  CAR: 10,            // tons per carload
   CREW: 2,            // $K per trip
-  FUEL: 0.12,         // $K per mile
+  FUEL: 0.1,          // $K per mile ($1K per 10 miles)
   TRAIN_COST: 150, TRAIN_CAP: 40, TRAIN_MAINT: 6, TRAIN_LIFE: 10,
-  TRACK_MILE: 2.5, TRACK_UPKEEP: 0.1, TRACK_LIFE: 20,
+  TRACK_MILE: 2, TRACK_UPKEEP: 0.1, TRACK_LIFE: 20,
   SUPPLY: 1.5,        // tons per second per town size
   POOL_CAP: 120, SELL_PCT: 0.6
 };
-const miles = (a, b) => Math.round(Math.hypot(a.x - b.x, a.y - b.y) / 10);
+const miles = (a, b) => Math.max(10, Math.round(Math.hypot(a.x - b.x, a.y - b.y) / 100) * 10);
+const carPay = mi => mi * K.CAR * K.FARE, tripCost = (g, mi) => r1(K.CREW + K.FUEL * mi * (g ? g.fuelMult : 1));
 
 function newGame(level) {
   const g = {
@@ -27,8 +29,8 @@ function newGame(level) {
 }
 const town = (g, id) => g.towns.find(t => t.id === id);
 const line = (g, id) => g.lines.find(l => l.id === id);
-function blankQ(g) { return { rev: 0, trip: 0, trips: 0, tons: 0, capex: 0, sales: 0, writeoff: 0, gain: 0, borrowed: 0, repaid: 0, startCash: g.cash, byLine: {} }; }
-function lq(g, l) { return g.cur.byLine[l.id] || (g.cur.byLine[l.id] = { rev: 0, trip: 0, trips: 0, tons: 0 }); }
+function blankQ(g) { return { rev: 0, trip: 0, trips: 0, tons: 0, cars: 0, capex: 0, sales: 0, writeoff: 0, gain: 0, borrowed: 0, repaid: 0, startCash: g.cash, byLine: {} }; }
+function lq(g, l) { return g.cur.byLine[l.id] || (g.cur.byLine[l.id] = { rev: 0, trip: 0, trips: 0, tons: 0, cars: 0 }); }
 
 function lineCost(g, a, b) { const m = miles(town(g, a), town(g, b)); return { miles: m, cost: Math.round(m * K.TRACK_MILE) }; }
 function hasLine(g, a, b) { return g.lines.some(l => (l.a === a && l.b === b) || (l.a === b && l.b === a)); }
@@ -74,19 +76,21 @@ function step(g, dt) {
         tr.wait -= dt;
         if (tr.wait <= 0) {
           const end = tr.dir > 0 ? 'a' : 'b';
-          tr.load = Math.min(K.TRAIN_CAP, l.pool[end]); l.pool[end] -= tr.load; tr.state = 'move';
+          tr.load = Math.min(K.TRAIN_CAP, Math.floor(l.pool[end] / K.CAR) * K.CAR); l.pool[end] -= tr.load; tr.state = 'move';
         }
       } else {
         tr.pos += tr.dir * K.SPEED * dt / l.miles;
         if (tr.pos >= 1 || tr.pos <= 0) {
           tr.pos = tr.pos >= 1 ? 1 : 0;
-          const rev = Math.round(tr.load * l.miles * K.FARE * 10) / 10;
-          const cost = Math.round((K.CREW + K.FUEL * l.miles * g.fuelMult) * 10) / 10;
+          const cars = tr.load / K.CAR, rev = r1(cars * carPay(l.miles));
+          const cost = tripCost(g, l.miles);
           const s = lq(g, l);
-          s.rev += rev; s.trip += cost; s.trips++; s.tons += tr.load;
-          g.cur.rev += rev; g.cur.trip += cost; g.cur.trips++; g.cur.tons += tr.load;
+          s.rev += rev; s.trip += cost; s.trips++; s.tons += tr.load; s.cars += cars;
+          g.cur.rev += rev; g.cur.trip += cost; g.cur.trips++; g.cur.tons += tr.load; g.cur.cars += cars;
           g.cash += rev - cost;
-          g.pops.push({ town: tr.pos >= 1 ? l.b : l.a, rev, cost, net: rev - cost, age: 0 });
+          g.pops.push({ town: tr.pos >= 1 ? l.b : l.a, line: l.id, cars, pay: carPay(l.miles), rev, cost, net: r1(rev - cost), age: 0 });
+          if (!g.firstTrip) g.firstTrip = { line: l.id, cars, pay: carPay(l.miles), rev, cost, miles: l.miles, fuel: r1(cost - K.CREW) };
+          if (rev < cost && !g.firstLoss) g.firstLoss = { line: l.id, cars, pay: carPay(l.miles), rev, cost, miles: l.miles, fuel: r1(cost - K.CREW) };
           tr.dir = -tr.dir; tr.state = 'load'; tr.wait = K.LOAD_TIME; tr.load = 0;
         }
       }
@@ -100,16 +104,16 @@ function closeQuarter(g) {
   const c = g.cur, lines = {};
   let upkeep = 0, dep = 0, maint = 0;
   for (const l of g.lines) {
-    const s = c.byLine[l.id] || { rev: 0, trip: 0, trips: 0, tons: 0 };
+    const s = c.byLine[l.id] || { rev: 0, trip: 0, trips: 0, tons: 0, cars: 0 };
     const up = Math.round(l.miles * K.TRACK_UPKEEP), mt = l.trains.length * K.TRAIN_MAINT;
     const d1 = Math.min(l.book, l.cost / K.TRACK_LIFE); l.book -= d1;
     let d2 = 0; l.trains.forEach(tr => { const d = Math.min(tr.book, K.TRAIN_COST / K.TRAIN_LIFE); tr.book -= d; d2 += d; });
     upkeep += up; maint += mt; dep += d1 + d2;
-    lines[l.id] = { id: l.id, a: l.a, b: l.b, miles: l.miles, trains: l.trains.length, trips: s.trips, tons: Math.round(s.tons),
+    lines[l.id] = { id: l.id, a: l.a, b: l.b, miles: l.miles, trains: l.trains.length, trips: s.trips, tons: Math.round(s.tons), cars: s.cars, pay: carPay(l.miles), tripCost: tripCost(g, l.miles), track: up, maint: mt, trackDep: r1(d1), trainDep: r1(d2), cost: l.cost,
       rev: r1(s.rev), trip: r1(s.trip), contrib: r1(s.rev - s.trip), upkeep: up + mt, dep: r1(d1 + d2), profit: r1(s.rev - s.trip - up - mt - d1 - d2) };
   }
   const interest = r1(g.debt * g.rate);
-  const p = { q: g.q, rev: r1(c.rev), trip: r1(c.trip), trips: c.trips, tons: Math.round(c.tons) };
+  const p = { q: g.q, rev: r1(c.rev), trip: r1(c.trip), trips: c.trips, tons: Math.round(c.tons), cars: c.cars };
   p.contrib = r1(p.rev - p.trip);
   p.upkeep = upkeep + maint; p.track = upkeep; p.maint = maint; p.overhead = g.overhead;
   p.ebitda = r1(p.contrib - p.upkeep - p.overhead);
@@ -131,5 +135,5 @@ function nextQuarter(g) { g.q++; g.t = 0; g.cur = blankQ(g); }
 function liveQ(g) { const c = g.cur; return { rev: r1(c.rev), trip: r1(c.trip), contrib: r1(c.rev - c.trip), trips: c.trips }; }
 const r1 = v => Math.round(v * 10) / 10;
 
-root.RailSim = { K, miles, newGame, town, line, lineCost, hasLine, addLine, addTrain, sellTrain, closeLine, borrow, repay, step, closeQuarter, nextQuarter, liveQ, townRate };
+root.RailSim = { K, miles, carPay, tripCost, newGame, town, line, lineCost, hasLine, addLine, addTrain, sellTrain, closeLine, borrow, repay, step, closeQuarter, nextQuarter, liveQ, townRate };
 })(typeof window !== 'undefined' ? window : globalThis);
