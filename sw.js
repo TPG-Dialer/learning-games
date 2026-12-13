@@ -1,8 +1,8 @@
 /* Offline worker: caches the app shell, then serves cache first and refreshes in the background. */
-const VERSION = 'gf-v1';
+const VERSION = 'gf-v2';
 const SHELL = ['./', 'index.html', 'hub.css', 'hub.js', 'games.js', 'hub-link.js', 'manifest.webmanifest',
-  'dealtown.html', 'summit.html', 'style.css', 'town.css', 'goals.css', 'calc.js', 'engine.js', 'town.js',
-  'subjects/pnl.js', 'subjects/goals.js', 'vendor/three.min.js', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'dealtown.html', 'summit.html', 'turnkey.html', 'style.css', 'town.css', 'goals.css', 'emyth.css', 'calc.js', 'engine.js', 'town.js',
+  'subjects/pnl.js', 'subjects/goals.js', 'subjects/emyth.js', 'vendor/three.min.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
