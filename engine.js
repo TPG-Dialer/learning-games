@@ -1,6 +1,6 @@
 /* Game Factory engine. Renders any subject file shaped like subjects/pnl.js:
    levels with a concept card and puzzles (tap, choice, number, sort, slider, order, haggle, quest),
-   subject words (S.words), cast ('seller' or 'coach'), level art ('shop' or 'peak'),
+   subject words (S.words), cast ('seller' or 'coach'), level art ('shop' or 'peak', or the subject's own S.drawArt(l, locked, esc)),
    a seller character, waterfall pictures, mastery check to advance, coins and hints,
    streak and spaced review. */
 {
@@ -33,7 +33,7 @@ const W = Object.assign({
   nextBtn: 'Next deal', who: 'Seller', price: v => money(v)
 }, S.words || {});
 const MOOD = S.cast === 'coach' ? { ok: 'happy', bad: 'hmm' } : { ok: 'caught', bad: 'smug' };
-const art = (l, locked) => S.art === 'peak' ? peak(l, locked) : shop(l, locked);
+const art = (l, locked) => S.drawArt ? S.drawArt(l, locked, esc) : S.art === 'peak' ? peak(l, locked) : shop(l, locked);
 
 /* ---------- state ---------- */
 const fresh = () => ({ v: 1, coins: 50, streak: 0, last: '', levels: {}, srs: {}, sound: true, pic: true, updated: 0 });

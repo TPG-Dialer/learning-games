@@ -2,5 +2,6 @@
 window.GAMES = [
   { id: 'pnl', title: 'Deal Town', page: 'dealtown.html', blurb: 'Read a P&L by buying businesses in a 3D town.', color: '#e0115f', bg: '#0b1f4b', icon: 'shop', levels: 8 },
   { id: 'goals', title: 'Summit', page: 'summit.html', blurb: 'Set goals and hit them by coaching climbers up peaks.', color: '#14b8a6', bg: '#0f3b3a', icon: 'peak', levels: 8 },
-  { id: 'emyth', title: 'Turnkey', page: 'turnkey.html', blurb: 'Learn The E-Myth by coaching owners stuck doing everything.', color: '#2563eb', bg: '#1e3a8a', icon: 'shop', levels: 9 }
+  { id: 'emyth', title: 'Turnkey', page: 'turnkey.html', blurb: 'Learn The E-Myth by coaching owners stuck doing everything.', color: '#2563eb', bg: '#1e3a8a', icon: 'shop', levels: 9 },
+  { id: '4dx', title: 'Scoreboard', page: 'scoreboard.html', blurb: 'The 4 Disciplines of Execution: coach teams past the whirlwind to a win.', color: '#c2410c', bg: '#14233f', icon: 'board', levels: 8 }
 ];
