@@ -535,3 +535,66 @@ window.SUBJECT = {
   };
   window.SUBJECT.levels.forEach(l => { if (M[l.id]) l.more = M[l.id]; });
 })();
+
+/* ---------- Deeper explanations ("Explain it more" button, deep.js). One entry per level id. */
+(function () {
+  const D = {
+    fatal: [
+      { h: 'In plain English', p: ['Being a great plumber and running a plumbing business are two different jobs. One is fixing pipes. The other is finding customers, pricing jobs, hiring, paying bills and making sure the work gets done well when you aren’t there.', 'Michael Gerber’s point in The E-Myth Revisited: most owners only ever trained for the first job.'] },
+      { h: 'How it usually goes', li: ['**The seizure:** a skilled worker gets fed up with their boss and thinks, “I could do this myself.”', '**The fatal assumption:** “I know the work, so I know how to run a business that does the work.”', '**The trap:** the new business needs them for everything. They fix pipes all day and do paperwork all night.', '**The result:** more hours, less money, and no way to take a week off. They didn’t build a business; they built a job with a harder boss.'] },
+      { h: 'A quick test', p: ['Ask any owner: **“If you took a month off, what would happen?”** If the answer is “it would fall apart,” they own a job, not a business.'] },
+      { h: 'What to take from it', p: ['Skill at the craft is valuable, but it’s only one third of what the business needs. The rest of the game shows the other two thirds and how to build a business that works without you doing everything.'] }
+    ],
+    roles: [
+      { h: 'In plain English', p: ['Inside every owner are three people who want different things.'],
+        ex: { cols: ['Role', 'Lives in… / asks…'], rows: [['Entrepreneur', 'the future: “What could this become?”'], ['Manager', 'the past: “How do we keep this orderly?”'], ['Technician', 'the present: “Just let me do the work.”']] } },
+      { h: 'Why they fight', p: ['The Entrepreneur dreams up a new service. The Manager groans, because it breaks the routine. The Technician resents both, because every meeting is time away from the actual work.'] },
+      { h: 'The usual mix', p: ['Gerber says a typical small business owner is about **10% Entrepreneur, 20% Manager, 70% Technician**. So the business gets lots of work done and very little planning or order.', 'Example: Jess grooms dogs 50 hours a week (Technician), never sets prices or schedules properly (weak Manager) and has no idea where the shop will be in 3 years (weak Entrepreneur).'] },
+      { h: 'What balance looks like', li: ['Set aside time each week for the Entrepreneur: where are we going?', 'Give the Manager systems and schedules to run.', 'Let the Technician do great work, inside those systems.'] }
+    ],
+    stages: [
+      { h: 'In plain English', p: ['Businesses grow up like people, and many get stuck in their teens.'] },
+      { h: 'The three stages', li: ['**Infancy:** the owner IS the business. Owner goes on vacation, the business stops. It ends when the owner realizes they can’t keep this up.', '**Adolescence:** the owner hires help. Good start, but it usually goes wrong (see below).', '**Maturity:** the business was designed from the beginning to run as a system, with the owner working ON it instead of IN it.'] },
+      { h: 'Management by abdication', p: ['Marco hires a barista and says “you handle the mornings,” with no training, no checklist, no standards. Drinks come out wrong, customers complain, Marco takes the mornings back, and decides “nobody does it like me.”', 'That’s **abdication**: handing off a job without a system. **Delegation** is handing off a job together with the way it should be done and how to tell if it’s done right.'] },
+      { h: 'The trap of shrinking back', p: ['After a few bad hand-offs, many owners shrink the business back to what they can do alone. It feels safe, but it puts them right back in infancy. Gerber’s answer is to build the systems first, then hire.'] }
+    ],
+    proto: [
+      { h: 'In plain English', p: ['Imagine you had to open 5,000 copies of your business, all run by ordinary people, all just as good as the first. What would you need to write down, standardize and simplify?', 'That thought experiment is the **franchise prototype**. You do it even if you’ll only ever own one shop, because it forces you to build a business that doesn’t depend on you.'] },
+      { h: 'The six rules of a good prototype', li: ['Gives customers **consistent value**, a bit more than they expect.', 'Can be run by people with the **lowest possible skill level** (systems carry the skill, not stars).', 'Is a place of **order**: clean, calm, predictable.', 'Has **all its work written down** in an operations manual.', 'Serves every customer in a **predictable** way.', 'Has a **uniform look**: colors, dress code, the space.'] },
+      { h: 'Example: Lena’s salon', p: ['Today: every stylist books, greets and charges their own way, and the best clients only want Lena.', 'Prototype: one booking system, one greeting script, a written consultation checklist, a price list on the wall, matching aprons. Now a new stylist can deliver “the Lena experience” in week one.'] },
+      { h: 'Working ON vs IN', p: ['Working IN the business is cutting hair. Working ON it is designing how every haircut, booking and greeting should go. Block out time each week for ON work, or IN work will eat all of it.'] }
+    ],
+    systems: [
+      { h: 'In plain English', p: ['A system is a recipe: fixed steps that give the same result every time, no matter who follows them. Good businesses run on recipes, not on heroes.', 'Gerber’s line: **systems run the business, people run the systems.**'] },
+      { h: 'Innovate, quantify, orchestrate', ex: { cols: ['Step', 'Example: Ray’s oil change'], rows: [['Innovate: try a better way', 'Greet every car within 2 minutes with a printed checklist'], ['Quantify: measure it', 'Track wait time and repeat visits for a month'], ['Orchestrate: make it standard', 'Repeat visits rose, so every tech does it, every time']] } },
+      { h: 'The operations manual', p: ['Write every system down: opening up, quoting a job, handling a complaint, closing out the till. New hires learn from the manual, not from whoever happens to be around.'] },
+      { h: 'Blame the system, not the person', p: ['When a mistake happens, ask “which step in the system failed or was missing?” instead of “who messed up?” Fixing the step stops the mistake for everyone, forever. Blaming the person just makes people hide mistakes.'] }
+    ],
+    aim: [
+      { h: 'In plain English', p: ['Most people start a business and let it decide what their life looks like. Gerber says flip it: decide the life first, then design the business to deliver it.'] },
+      { h: 'Primary aim vs strategic objective', ex: { cols: ['', 'Example: Nina'], rows: [['Primary aim (your life)', 'Home by 4 pm, summers off, known for beautiful gardens'], ['Strategic objective (the business)', '$1.2M revenue, 15% profit, 3 crews, by 2029'], ['Who it serves', 'Homeowners who want a premium yard'], ['Standards', 'Every job photographed and checked against a list']] } },
+      { h: 'The opportunity test', p: ['A big commercial contract shows up. It’s good money, but it means weekend work. Ask: **does it move the business toward the objective, and the objective toward my aim?** If it costs her summers, it fails the test, even though it pays.'] },
+      { h: 'Make it measurable', p: ['“Grow the business” can’t guide decisions. “$1.2M by 2029” can: every quarter you can see whether you’re on track.'], note: 'Try it now: write one sentence about the life you want in five years, then one number for the business that would pay for it.' }
+    ],
+    org: [
+      { h: 'In plain English', p: ['Most small businesses are organized around people: “Kim handles whatever comes up.” When Kim quits, nobody knows what she actually did. Gerber says organize around **positions**: boxes with clear jobs, filled by whoever is best for them.'] },
+      { h: 'Draw the finished business', p: ['Sketch the org chart for the business when it’s done, even if it’s tiny today.'],
+        ex: { cols: ['Position', 'Who today'], rows: [['CEO', 'Omar'], ['Sales manager', 'Omar'], ['Operations manager', 'Omar'], ['Crew leader', 'Omar'], ['Finance', 'Omar'], ['Cleaner', 'Two part-timers']] },
+        after: ['Omar’s name in nearly every box shows exactly why he’s exhausted.'] },
+      { h: 'Position contracts', p: ['For each box, write a one-page contract: **the results the position is responsible for** and **the standards it’s judged by**. Example for Crew leader: “Every job finished on schedule and passes the 20-point checklist; crew trained on the manual.”'] },
+      { h: 'Replace yourself one box at a time', p: ['Hire or promote into the lowest box first, hand over the contract and the manual, then move up. Each box you leave is time you get back for working ON the business.'] }
+    ],
+    market: [
+      { h: 'In plain English', p: ['You might think you sell bikes. Your customer might be buying freedom, fitness, or the feeling of being a “real cyclist.” What matters is what **they** perceive and feel, because most people decide with emotion and then find reasons.'] },
+      { h: 'Know your central customer two ways', ex: { cols: ['Demographics (who)', 'Psychographics (why)'], rows: [['Age 35–55', 'Want to feel young and capable'], ['Income $90K+', 'Fear looking like a beginner'], ['Lives within 10 miles', 'Love gear and expert advice'], ['Works an office job', 'Hope weekend rides recharge them']] } },
+      { h: 'Shape everything around them', p: ['Pia’s customer wants to feel like a capable rider, not a beginner. So: staff who talk like riding buddies, not salespeople; group rides on Saturday; photos of real local riders, not pros. Name, colors, words and layout all speak to that feeling.'] },
+      { h: 'Marketing is a system too', p: ['Test one change at a time and measure it: **innovate** (a new headline on the flyer), **quantify** (how many people came in with it), **orchestrate** (keep the winner, everywhere).'] }
+    ],
+    turnkey: [
+      { h: 'The E-Myth in one page', li: ['**Fatal assumption:** knowing the work ≠ knowing the business.', '**Three roles:** balance Entrepreneur, Manager and Technician.', '**Stages:** get past adolescence without abdicating.', '**Franchise prototype:** design it as if you’d copy it 5,000 times.', '**Systems:** innovate, quantify, orchestrate; write the manual.', '**Primary aim → strategic objective:** life first, business second.', '**Positions:** org chart and contracts; replace yourself box by box.', '**Marketing:** the customer’s feelings decide; test and measure.'] },
+      { h: 'A one-year path for Tony', ex: { rows: [['Month 1', 'Write his primary aim and a measurable objective', ''], ['Months 2–3', 'Write the top 5 systems: quote, job, invoice, follow-up, hiring', ''], ['Months 4–6', 'Org chart, position contracts, hire a technician', ''], ['Months 7–9', 'Hand over field work; Tony works ON the business', ''], ['Months 10–12', 'Test marketing; take a two-week vacation', 'tot']] } },
+      { h: 'When setbacks hit', p: ['A new hire messes up? Fix the system, not the person. A tempting job pulls Tony back onto the tools? Check it against his primary aim. The goal is a business that works without him on the tools.'] }
+    ]
+  };
+  window.SUBJECT.levels.forEach(l => { if (D[l.id]) l.deep = D[l.id]; });
+})();

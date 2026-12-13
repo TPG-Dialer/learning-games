@@ -484,3 +484,62 @@ ${locked ? '<g transform="translate(64 30)"><rect x="4" y="12" width="24" height
   };
   window.SUBJECT.levels.forEach(l => { if (M[l.id]) l.more = M[l.id]; });
 })();
+
+/* ---------- Deeper explanations ("Explain it more" button, deep.js). One entry per level id. */
+(function () {
+  const D = {
+    whirlwind: [
+      { h: 'In plain English', p: ['The **whirlwind** is all the urgent daily work that keeps the business running: guests checking in, phones ringing, a broken ice machine. It shouts for attention all day.', 'A big goal asks you to do something new. But the new thing never shouts. It’s important, not urgent, so the whirlwind wins every single day, and the goal dies quietly.'] },
+      { h: 'Example: Marcus’s hotel', p: ['Marcus announces “we’ll raise guest scores this year.” Monday a pipe bursts. Tuesday two staff call in sick. Wednesday a tour bus shows up early. By Friday nobody has done anything new for the goal. Repeat for 52 weeks.'] },
+      { h: 'Don’t kill the whirlwind', p: ['You can’t ignore the whirlwind; it is the business. The 4DX answer is to **protect a small slice**, roughly a fifth of the team’s time, for the few actions that move the goal, and let the whirlwind have the rest.'],
+        ex: { cols: ['A 40-hour week', 'Hours'], rows: [['Whirlwind (day-to-day work)', 'about 32', ''], ['Protected goal time', 'about 8', 'tot']] } },
+      { h: 'The four disciplines ahead', li: ['**1. Focus** on the wildly important.', '**2. Act** on lead measures.', '**3. Keep** a compelling scoreboard.', '**4. Create** a cadence of accountability.'], after: ['Each one is a tool for keeping that protected slice alive against the whirlwind.'] }
+    ],
+    focus: [
+      { h: 'In plain English', p: ['When a team chases ten goals, each one gets a sliver of attention, and the whirlwind swallows the rest. When it chases one or two, they actually get done.', 'The book’s idea: the more goals you try to hit at once, the fewer you hit.'] },
+      { h: 'Pick the Wildly Important Goal', p: ['A **WIG** is the goal where, if you miss it, nothing else you hit really matters.', 'Ask the team: **“If everything else stayed the same, which one change would make the biggest difference?”**'] },
+      { h: 'Example: Nina’s nine priorities', ex: { cols: ['Priority', 'Verdict'], rows: [['Raise repeat customers', 'WIG'], ['Redo the website', 'not now'], ['New uniforms', 'whirlwind'], ['Cut supply costs', 'not now'], ['Train new hires', 'whirlwind (keep doing it)']] },
+        after: ['Not-WIG doesn’t mean “stop doing it.” It means it runs in the whirlwind as normal and doesn’t get the protected time.'] },
+      { h: 'Common mistakes', li: ['Picking the WIG that sounds impressive instead of the one that matters most.', 'Calling five goals “top priorities.” If everything is a priority, nothing is.', 'Choosing a WIG the whirlwind already handles. A WIG should need new behavior.'] }
+    ],
+    xy: [
+      { h: 'In plain English', p: ['A goal you can’t score isn’t a goal; it’s a wish. 4DX writes every WIG in one shape: **from X to Y by When**.'] },
+      { h: 'Rewriting goals', ex: { cols: ['Vague', 'From X to Y by When'], rows: [['Sell more coffee', 'From 4,000 to 6,000 cups a week by June 30'], ['Happier guests', 'Guest score from 7.8 to 8.6 by Dec 31'], ['Faster shipping', 'Orders shipped same day from 70% to 95% by Sept 1']] },
+        after: ['X tells you where you are today, Y tells you what winning looks like, and When creates urgency.'] },
+      { h: 'Battles and the war', p: ['If the company’s big WIG is “revenue from $10M to $12M by year end,” each team picks a smaller WIG that helps win it: Sales wins new accounts, Service raises renewals, Ops cuts late deliveries. If every team wins its battle, the company wins the war.'] },
+      { h: 'Let the team choose', p: ['The leader keeps a veto, but the team helps pick its own WIG. People push much harder for a goal they helped choose than one handed down.'] }
+    ],
+    lead: [
+      { h: 'In plain English', p: ['A **lag** measure is the score: sales, guest scores, cups sold. When you see it, it’s already happened. A **lead** measure is something the team does each week that drives the lag.', 'Driving analogy: the lag is arriving on time. The lead is how fast you drive and which route you take. You can only steer with the leads.'] },
+      { h: 'The two tests of a good lead', li: ['**Predictive:** when the lead goes up, the lag goes up.', '**Influenceable:** the team can make it happen this week, mostly on its own.'] },
+      { h: 'Examples', ex: { cols: ['Lag', 'Lead'], rows: [['Sales closed', 'Product demos given per rep'], ['Guest score', 'Rooms inspected before check-in'], ['Weight lost', 'Days under 2,000 calories'], ['Customer churn', 'Check-in calls to at-risk accounts']] } },
+      { h: 'Why teams stare at the lag', p: ['Lags are easy to measure (the computer spits them out) and hard to change directly. Leads are easy to change and often take effort to measure. So most teams watch the lag and hope. 4DX says: do the work of measuring the lead.'] }
+    ],
+    leadcraft: [
+      { h: 'Two kinds of lead', ex: { cols: ['Kind', 'Example: Tomás’s restaurant'], rows: [['Small outcome: a result you control, team picks how', 'Every table greeted within 60 seconds'], ['Leveraged behavior: one action everyone does', 'Offer the dessert tray at every table']] },
+        after: ['Small outcomes give the team freedom to figure out how. Leveraged behaviors are easier to track and coach.'] },
+      { h: 'Two or three, and new', p: ['More leads means less focus, the same problem as too many goals. Pick two or three.', 'And each lead should be something **new**. “Give good service” or “work harder” is just the whirlwind with a new label.'] },
+      { h: 'If you can’t count it weekly, it isn’t a lead yet', p: ['“Offer dessert at every table” sounds great, but how do you know it happened? A tally sheet by the register where servers mark each offer is enough. Building the tracking is part of choosing the lead.'] },
+      { h: 'How to find good leads', li: ['Ask: what do our best people do that others don’t?', 'Ask: what’s one thing that, done more often, would move the WIG most?', 'Test it for a few weeks. If the lag doesn’t move, swap the lead.'] }
+    ],
+    board: [
+      { h: 'In plain English', p: ['Watch a pickup basketball game with no score: people goof around. Start keeping score and everyone plays harder. Teams at work are the same; they engage when they can see whether they’re winning.'] },
+      { h: 'Players’ board vs coach’s board', ex: { cols: ['Coach’s board', 'Players’ board'], rows: [['Dense spreadsheet', 'One simple chart'], ['On the manager’s laptop', 'On the wall where everyone sees it'], ['Dozens of numbers', 'Lead and lag only'], ['Takes study to read', 'Winning or losing in 5 seconds']] } },
+      { h: 'Example: Keisha’s warehouse', p: ['WIG: picking errors from 40 to 10 a week by March. Lead: every order double-scanned. The board: a big whiteboard by the dock with a line for errors each week, a target line, and a daily tally of double-scanned orders. Green when on track, red when not.'] },
+      { h: 'Let the team build it', p: ['People care about a scoreboard they designed. A fancy one made by the boss gets ignored; a hand-drawn one made by the team gets checked every shift.'] }
+    ],
+    cadence: [
+      { h: 'In plain English', p: ['The first three disciplines set up the game. The fourth makes sure people keep playing it. Without a weekly rhythm, the whirlwind slowly takes back the protected time.'] },
+      { h: 'The weekly WIG session', p: ['Same day, same time, every week, 20 to 30 minutes, **only about the WIG**. No whirlwind topics.'],
+        ex: { cols: ['Part', 'What happens'], rows: [['1. Account', 'Each person: did I do last week’s commitments?'], ['2. Review the scoreboard', 'Are we winning? What did we learn?'], ['3. Plan', 'Each person: one or two commitments for this week']] } },
+      { h: 'Good commitments', p: ['A good commitment is specific and moves a lead measure: “I’ll call the 5 accounts that haven’t ordered in 60 days by Wednesday.” Not “I’ll focus on customers.”', 'People pick their own commitments and make them to the team, not just to the boss. That’s why they keep them.'] },
+      { h: 'The leader’s job', p: ['The leader asks: **“What can I do this week to clear the path for you?”** If someone is blocked by a broken system or missing tool, removing that block is the leader’s commitment.'] }
+    ],
+    season: [
+      { h: 'A full season in order', li: ['**Protect time:** about a fifth of the week is for the WIG; the whirlwind gets the rest.', '**Discipline 1:** one WIG, written from X to Y by When.', '**Discipline 2:** two or three leads that pass the predictive and influenceable tests.', '**Discipline 3:** a players’ scoreboard the team built, readable in 5 seconds.', '**Discipline 4:** a weekly WIG session: account, review, plan.'] },
+      { h: 'Example: Marcus’s hotel', ex: { rows: [['WIG', 'Guest score from 7.8 to 8.6 by week 12', 'sub'], ['Lead 1', 'Every room inspected before check-in', ''], ['Lead 2', 'Every guest greeted by name', ''], ['Scoreboard', 'Lobby-back whiteboard: score line + daily tallies', ''], ['Cadence', 'Tuesdays 9:00, 20 minutes', 'tot']] } },
+      { h: 'When the whirlwind fights back', p: ['It will: a busy week, a staff shortage. Don’t cancel the WIG session; shorten it. If the leads are done and the lag doesn’t move after several weeks, change the leads, not the WIG.'] }
+    ]
+  };
+  window.SUBJECT.levels.forEach(l => { if (D[l.id]) l.deep = D[l.id]; });
+})();
