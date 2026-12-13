@@ -124,3 +124,4 @@ body.gfc-open .sheet{max-height:calc(100% - 440px);border-radius:0 0 22px 22px;a
 .tsub{font-size:13px;color:#5b6478;margin-top:2px}
 .tm{margin:8px 0 4px;padding-left:20px;font-size:14px;line-height:1.5}
 .tm li{margin:1px 0}
+.cta.reward{background:linear-gradient(180deg,#ffb020,#f07a00);box-shadow:0 4px 0 #a24f00;color:#fff}
