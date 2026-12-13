@@ -478,3 +478,64 @@ window.SUBJECT = {
   };
   window.SUBJECT.levels.forEach(l => { if (M[l.id]) l.more = M[l.id]; });
 })();
+
+/* ---------- Deeper explanations ("Explain it more" button, deep.js). One entry per level id. */
+(function () {
+  const D = {
+    clear: [
+      { h: 'In plain English', p: ['Your brain can’t aim at a fog. “Get fit” has no finish line, so there is never a day when it feels urgent to start, and never a day you can say “done.”', 'A clear goal answers three questions: **what exactly**, **how much** (a number) and **by when** (a date).'] },
+      { h: 'Turning a wish into a goal', ex: { cols: ['Fuzzy', 'Clear'], rows: [['Get fit', 'Run a half marathon by May 3'], ['Save more', 'Have $3,000 in savings by Sept 1'], ['Grow the business', '40 new customers by March 31'], ['Read more', 'Finish 12 books by Dec 31']] },
+        after: ['Test: on the deadline, could a stranger look at the facts and say “yes, you did it” or “no, you didn’t”? If so, it’s clear.'] },
+      { h: 'Why hard goals work', p: ['Researchers Edwin Locke and Gary Latham studied goals for decades. People given a specific, hard target consistently did more than people told “do your best,” because “do your best” lets you quit whenever it gets uncomfortable and still feel fine.'] },
+      { h: 'The stretch sweet spot', li: ['**Too easy:** you hit it without changing anything, so you don’t grow.', '**Too hard:** you don’t believe it, so you never really start.', '**Just right:** you’d have to work for it, and you can picture how you might get there.'],
+        note: 'Try it now: rewrite one goal you have today with a number and a date.' }
+    ],
+    lead: [
+      { h: 'In plain English', p: ['A **lag** measure is the score: it tells you the result after the fact. A **lead** measure is the thing you do that pushes the score.', 'Think of losing weight. The scale is the lag: you can’t make it move today by staring at it. Meals logged and workouts done are leads: you can do them today.'] },
+      { h: 'Examples', ex: { cols: ['Lag (result)', 'Lead (action you control)'], rows: [['Revenue', 'Sales calls made each week'], ['Weight', 'Workouts done, meals logged'], ['Race time', 'Training runs completed'], ['Book finished', 'Pages written per day']] } },
+      { h: 'How to use it', p: ['Set the goal as the lag (“$5K a month from the side business by June”). Then run every week on the lead (“20 pitches a week”).', 'When the result stalls, ask first: **did I actually do the lead?** If you did and the lag still doesn’t move, you picked the wrong lead. Change it.'] },
+      { h: 'Common mistakes', li: ['Tracking only the result, so you find out you’re behind when it’s too late.', 'Picking a lead you can’t control (“get 3 clients to say yes”). That’s still a result.', 'Picking a lead that doesn’t really drive the result (“update my website” when nobody visits it).'] }
+    ],
+    chunks: [
+      { h: 'In plain English', p: ['A year-long goal is like a deadline that’s always far away: nothing ever feels urgent today. So you put it off until it’s too late.', 'The fix is to cut the goal into pieces small enough that this week matters.'] },
+      { h: 'Working backwards, step by step', p: ['Goal: a 60,000-word novel draft in 12 weeks.'],
+        ex: { rows: [['Goal', '60,000 words', 'sub'], ['÷ 12 weeks', '5,000 words a week', ''], ['÷ 5 writing days', '1,000 words a day', ''], ['Today', 'Write 1,000 words before work', 'tot']] },
+        after: ['Now “write a novel” has become “1,000 words before work,” which you can actually do today.'] },
+      { h: 'Why 12 weeks', p: ['Twelve weeks is long enough to get real work done and short enough that week 1 already feels like it counts. If you fall behind in week 3, you notice, because there are only 9 weeks left.'] },
+      { h: 'Milestones need finish lines too', li: ['“Work on chapters” is fuzzy.', '“Chapters 1–4 drafted by week 4” is clear: on the last day of week 4 you know if you’re on track.'] }
+    ],
+    woop: [
+      { h: 'In plain English', p: ['Picturing your goal feels great, and that’s the problem. Psychologist Gabriele Oettingen found that only daydreaming about success can relax you, as if you’d already arrived, so you try less.', 'WOOP fixes this by pairing the dream with the real obstacle.'] },
+      { h: 'The four steps', li: ['**Wish:** the goal. “Pass my certification exam.”', '**Outcome:** the best result and why it matters to you. “A raise, and proof I can do it.”', '**Obstacle:** the thing inside you most likely to stop you. “I get home tired and scroll my phone.”', '**Plan:** “If I sit on the couch after work, then I open my study app before my phone.”'] },
+      { h: 'Inside obstacles, not outside', p: ['“My job is busy” is outside; you can’t change it. “When I’m tired I put things off” is inside; you can plan for it. WOOP works best on the inner obstacle, because that’s the one you can actually do something about.'] },
+      { h: 'Your own why', p: ['A why someone else gave you (“my boss wants me to”) fades fast. A why that is yours (“I want my kids to see me finish”) keeps you going on the hard days.'], note: 'Try it now: WOOP one goal in four short sentences.' }
+    ],
+    systems: [
+      { h: 'In plain English', p: ['Willpower is like a phone battery: full in the morning, low by evening. If your plan depends on feeling motivated, it fails on the low days.', 'A system decides ahead of time, so you don’t have to decide when you’re tired.'] },
+      { h: 'If-then plans', p: ['An if-then plan ties the action to a cue you’ll definitely meet: **“If [situation], then I will [action].”**'],
+        li: ['“If it’s 7 am Monday, Wednesday or Friday, then I put on my running shoes.”', '“If I pour my morning coffee, then I write one sentence of my plan.”', '“If someone offers dessert, then I ask for coffee instead.”'],
+        after: ['Research by Peter Gollwitzer and others found people who write if-then plans follow through far more often than people who only set the goal.'] },
+      { h: 'Easy and hard', p: ['Make the good action easy: gym clothes laid out the night before, the book on your pillow. Make the bad action hard: snacks out of the house, the phone charging in another room.'] },
+      { h: 'Start tiny', p: ['“Two minutes of stretching” beats “an hour at the gym” that you skip. The tiny version builds the habit of showing up. Once it’s automatic, make it bigger.'] }
+    ],
+    focus: [
+      { h: 'In plain English', p: ['You have a fixed amount of time and attention each week. Every goal you add takes a slice. Seven goals means each gets a sliver, and none get enough to finish.'] },
+      { h: 'The math of too many goals', ex: { cols: ['', 'Hours a week each'], rows: [['10 free hours ÷ 7 goals', 'about 1.4 hours', ''], ['10 free hours ÷ 2 goals', '5 hours', 'tot']] },
+        after: ['Five hours a week on one thing for 12 weeks is 60 hours: enough to really change something. 1.4 hours spread thin rarely is.'] },
+      { h: 'The “not now” list', p: ['Saying no to a goal feels like giving up on it. So don’t say no, say **“not now.”** Write the rest on a list you’ll revisit next season. It’s easier to let go when you know it’s waiting for you.'] },
+      { h: 'The few actions that matter most', p: ['Inside one goal, a few actions do most of the work (often called the 80/20 rule). For a side business, talking to customers usually beats designing a logo. Find those actions and do them first each week.'] }
+    ],
+    review: [
+      { h: 'In plain English', p: ['A goal without tracking is like driving without a dashboard. You find out you ran out of gas when the car stops. A scoreboard and a weekly check-in tell you early, while you can still fix it.'] },
+      { h: 'A five-second scoreboard', li: ['An X on a wall calendar for every day you did the lead.', 'A jar you drop a marble in for every $100 saved.', 'A line chart on the fridge.'], after: ['If you can’t tell in five seconds whether you’re winning, it’s too complicated.'] },
+      { h: 'The 15-minute weekly review', li: ['**Did I hit my numbers?** Look at the scoreboard.', '**What worked?** Keep doing it.', '**What got in the way?** Be honest, not harsh.', '**What’s the plan for next week?** Write the specific actions and when.'] },
+      { h: 'Never miss twice', p: ['You will slip; everyone does. One miss is an accident. Two in a row is the start of a new habit, the wrong one. So the rule is: after a miss, the next one is not optional, even if you do a tiny version.'], note: 'If you keep missing, change the plan (smaller, different time, easier) before you give up on the goal.' }
+    ],
+    sprint: [
+      { h: 'The whole playbook in order', li: ['**Clear target:** what, how much, by when.', '**Lead measure:** the weekly action you control.', '**Break it down:** 12 weeks → weekly target → today.', '**WOOP:** name the inner obstacle and plan for it.', '**If-then:** tie the action to a cue; make it easy.', '**Focus:** one or two goals; the rest go on “not now.”', '**Review:** five-second scoreboard, 15 minutes a week, never miss twice.'] },
+      { h: 'Example: Rosie’s online orders', ex: { rows: [['Goal', '100 → 160 online orders a week by week 12', 'sub'], ['Lead', '3 Instagram posts and 1 email a week', ''], ['If-then', 'If it’s Tuesday 8 am, I post', ''], ['Obstacle plan', 'If the shop is slammed, I post a phone photo', ''], ['Review', 'Friday 15 min: orders vs target', 'tot']] } },
+      { h: 'When a setback hits', p: ['A setback doesn’t mean the goal is wrong. Ask: did we do the lead? If not, fix the system. If yes, change the lead. Only change the goal itself when the facts say it’s truly out of reach.'] }
+    ]
+  };
+  window.SUBJECT.levels.forEach(l => { if (D[l.id]) l.deep = D[l.id]; });
+})();
