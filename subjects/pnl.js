@@ -442,3 +442,97 @@ window.SUBJECT = {
   };
   window.SUBJECT.levels.forEach(l => { if (M[l.id]) l.more = M[l.id]; });
 })();
+
+/* ---------- Deeper explanations ("Explain it more" button, deep.js). One entry per level id.
+   Keep numbers whole, show the formula with the numbers filled in, and name the usual mistakes. */
+(function () {
+  const D = {
+    rev: [
+      { h: 'In plain English', p: [
+        'Picture a jar by the bakery till. Every time a customer pays for bread, a cake or a catering order, that money goes in the jar. At the end of the year, the total in the jar is **revenue**.',
+        'It’s called the **top line** because it’s the first line of the P&L. Every other line below it is money taken back out of that jar.'] },
+      { h: 'A full P&L, top to bottom', p: ['Here is Rosie’s year. Read it like a staircase going down: you start with revenue and subtract costs step by step.'],
+        ex: { cols: ['Rosie’s Bakery', '2025'], rows: [['Revenue (what customers paid)', '$460K', 'sub'], ['− Ingredients', '$184K', 'in'], ['= Gross profit', '$276K', 'sub'], ['− Rent', '$48K', 'in'], ['− Wages', '$120K', 'in'], ['= Net profit (the bottom line)', '$108K', 'tot']] },
+        after: ['“$460K” means $460 thousand, or $460,000. The game always works in thousands to keep the numbers short.'] },
+      { h: 'Money in that is NOT revenue', p: ['Ask one question: **did a customer buy something?** If not, it isn’t revenue, even if cash landed in the bank.'],
+        li: ['A bank loan: it must be paid back, so it’s debt.', 'The owner putting in savings: that’s investment.', 'Selling an old oven: a one-time gain, not selling bread.', 'A customer’s deposit for a cake not yet made: it becomes revenue when the cake is delivered.'] },
+      { h: 'Growth, step by step', p: ['Last year $400K, this year $460K.', '**Step 1, the change:** $460K − $400K = $60K.', '**Step 2, divide by where you started:** $60K ÷ $400K = 0.15.', '**Step 3, turn it into a percent:** 0.15 × 100 = **15% growth**.'],
+        note: 'Always divide by the OLD number. Dividing by $460K gives 13%, which is the most common mistake.' },
+      { h: 'Price × quantity', p: ['Revenue is always **price × how many you sold**. 92,000 loaves × $5 = $460K.', 'So revenue can grow two ways: charge more, or sell more. A 10% price rise with the same loaves sold is 10% more revenue. If the price rise scares customers away, the two effects fight each other.'] },
+      { h: 'Why a buyer cares', p: ['Size tells you how big the business is. The **trend** tells you if it’s healthy. A small business growing 10% a year is often a better buy than a big one shrinking 5%, because shrinking revenue means customers are leaving and you need to find out why.'] }
+    ],
+    gp: [
+      { h: 'In plain English', p: [
+        'Every cup of coffee costs something to make: the beans, the milk, the cup and lid. Those are the **cost of goods sold (COGS)**: costs that only happen because you made a sale.',
+        'Sell a $5 latte that took $1.75 of beans, milk and cup, and you keep $3.25 from that sale. That $3.25 is **gross profit**. Add it up for every sale in the year and you get the gross profit line.'] },
+      { h: 'Worked example', ex: { cols: ['Example coffee shop', 'Year'], rows: [['Revenue', '$400K', 'sub'], ['− COGS (beans, milk, cups)', '$140K', 'in'], ['= Gross profit', '$260K', 'tot']] },
+        p: ['**Gross profit** = $400K − $140K = $260K.', '**Gross margin** = $260K ÷ $400K = 0.65 = **65%**.', 'Read it as: out of every $1 a customer pays, 65¢ is left after making the drink. The other 35¢ went into the cup.'] },
+      { h: 'How to tell if a cost is COGS', p: ['Ask: **if we sold one more, would this cost go up?**'],
+        li: ['Beans, milk, cups: yes, every drink uses them. COGS.', 'Rent: no, it’s the same whether you sell 10 drinks or 1,000. Not COGS (it’s an operating expense, next level).', 'Card processing fees: yes, each sale has a fee. Usually COGS.', 'A technician paid per job in a repair shop: yes. COGS.'] },
+      { h: 'Why margin beats dollars', p: ['Compare two shops. Shop A: $400K revenue, $260K gross profit (65%). Shop B: $600K revenue, $300K gross profit (50%).', 'B makes more dollars, but A keeps more of each sale. If B’s costs rise a bit more, its profit can vanish fast. Margin shows you how much room the business has for mistakes.'],
+        note: 'Margin is always a percent of REVENUE. Gross profit ÷ COGS is a different number (markup) and people mix them up all the time.' },
+      { h: 'Why a buyer cares', p: ['Gross profit is the money that pays for everything else: rent, staff and you. If the margin is falling year after year, costs are rising faster than prices, and that problem comes with the business when you buy it.'] }
+    ],
+    op: [
+      { h: 'In plain English', p: [
+        'Gross profit is what’s left after making the product. But the business also has bills that come every month no matter how much it sells: rent, the office manager, insurance, software, ads. Those are **operating expenses (opex)**.',
+        '**Operating profit** is what’s left after paying them. It’s the answer to “does the business itself make money?” before anything to do with loans or taxes.'] },
+      { h: 'Worked example', ex: { cols: ['Example landscaper', 'Year'], rows: [['Revenue', '$900K', 'sub'], ['− COGS (crews, fuel, mulch)', '$540K', 'in'], ['= Gross profit', '$360K', 'sub'], ['− Office rent', '$36K', 'in'], ['− Office staff', '$110K', 'in'], ['− Insurance', '$24K', 'in'], ['− Marketing', '$40K', 'in'], ['= Operating profit', '$150K', 'tot']] },
+        p: ['Opex total: $36K + $110K + $24K + $40K = $210K.', '**Operating profit** = $360K − $210K = $150K.', '**Operating margin** = $150K ÷ $900K = about 17%.'] },
+      { h: 'Why growth makes profit jump', p: ['COGS moves with sales (more lawns, more fuel). Opex mostly doesn’t (the rent is the same). Watch what a 20% sales increase does:'],
+        ex: { cols: ['', 'Now → with 20% more sales'], rows: [['Revenue', '$900K → $1,080K', 'sub'], ['Gross profit (40%)', '$360K → $432K', ''], ['Opex (fixed)', '$210K → $210K', 'in'], ['Operating profit', '$150K → $222K', 'tot']] },
+        after: ['Sales rose 20%, but operating profit rose 48% ($72K more on $150K). That’s called **operating leverage**. It works in reverse too: a 20% drop in sales cuts profit by almost half.'] },
+      { h: 'Common mistakes', li: ['Subtracting opex from revenue instead of gross profit. COGS has to come out first.', 'Putting the crew’s wages in opex. If they do the jobs, they move with sales, so they’re COGS.', 'Thinking a bigger business is automatically more profitable. Opex can grow faster than sales.'] }
+    ],
+    sde: [
+      { h: 'In plain English', p: [
+        'Small business owners usually run some of their own life through the business, because it lowers their taxes: their salary, their car, their phone, maybe a family trip. All of that shows up as costs, so the profit line looks smaller than what the owner really gets.',
+        '**SDE (Seller’s Discretionary Earnings)** answers: “If I owned this and ran it myself, how much would I take home in total?” You start with profit and add back the things that are really the owner’s money.'] },
+      { h: 'Worked example', ex: { cols: ['Example auto shop', 'Year'], rows: [['Net profit on the P&L', '$80K', 'sub'], ['+ Owner’s salary', '$70K', 'in'], ['+ Owner’s truck and phone', '$12K', 'in'], ['+ One-time lawsuit settlement', '$18K', 'in'], ['= SDE', '$180K', 'tot']] },
+        p: ['$80K + $70K + $12K + $18K = **$180K**. That’s what one owner-operator would really earn from this shop in a normal year.'] },
+      { h: 'The one test for an add-back', p: ['Ask: **when I take over, does this cost disappear?**'],
+        li: ['The owner’s salary: yes, it becomes your pay, so add it back.', 'The owner’s personal car on the books: yes, add it back.', 'A one-time lawsuit or a flood repair: yes, it won’t happen again (if it truly is one-time).', 'The owner’s spouse who does the books for $40K: only if you won’t need a bookkeeper. If you’ll hire one, it is NOT an add-back.', 'The shop manager’s salary: no. You still need a manager.'] },
+      { h: 'Watch out', p: ['Sellers like big add-backs because they raise SDE, and the price is based on SDE. Every add-back you accept is money you’re paying for. Ask for proof (receipts, tax returns) for each one.'],
+        note: '“One-time” costs that show up every year (a “one-time” repair in 2023, 2024 and 2025) are not one-time. They’re a normal cost of running the business.' }
+    ],
+    ebitda: [
+      { h: 'In plain English', p: [
+        'Below operating profit there are three lines that have more to do with the owner than with the business: **interest** (the seller’s loans), **taxes** (the seller’s tax situation) and **depreciation** (an accounting spread of past purchases).',
+        '**EBITDA** puts those back so you can see what the business earns from its actual work. It’s the number buyers use to compare businesses fairly.'] },
+      { h: 'Depreciation, slowly', p: ['Say a gym bought $100K of gym equipment that will last 5 years. Instead of showing a $100K cost in year one and $0 after, accountants spread it out: $100K ÷ 5 = **$20K a year** of depreciation.', 'The key idea: the cash left the bank back when they bought the machines. This year, the $20K is just a line on paper. **No cash leaves this year for it.**'] },
+      { h: 'Worked example', ex: { cols: ['Example gym', 'Year'], rows: [['Operating profit', '$150K', 'sub'], ['− Interest on seller’s loan', '$20K', 'in'], ['− Taxes', '$30K', 'in'], ['= Net profit', '$100K', 'sub'], ['Depreciation (already inside opex)', '$20K', 'in']] },
+        p: ['Work backwards from the bottom: **EBITDA = Net profit + Interest + Taxes + Depreciation**.', '$100K + $20K + $30K + $20K = **$170K**.', 'Or from operating profit: $150K + $20K depreciation = $170K. Same answer.'] },
+      { h: 'Why strip them out?', li: ['**Interest:** you’ll pay with your own money or your own loan. The seller’s loan gets paid off at closing.', '**Taxes:** depend on how you set up the company and on your other income.', '**Depreciation:** isn’t a cash cost this year. But careful: equipment does wear out, so you’ll need to replace it eventually.'] },
+      { h: 'The trap', p: ['EBITDA ignores the fact that machines break. If the gym’s treadmills are 9 years old, you’ll be buying new ones soon. Always ask: **how much do I need to spend each year just to keep the equipment working?** Subtract that from EBITDA in your head.'] }
+    ],
+    flags: [
+      { h: 'In plain English', p: [
+        'A P&L can be perfectly true and still give the wrong picture. Your job is to ask: **is this year a normal year?** Red flags are the things that make a year look better (or worse) than the business really is.'] },
+      { h: 'One-time gains', p: ['Say a marine supply store shows net profit of $140K. But in the “other income” line there’s $45K from selling an old delivery van.'],
+        ex: { rows: [['Net profit as shown', '$140K', 'sub'], ['− Gain from selling the van', '$45K', 'in'], ['= Normal-year profit', '$95K', 'tot']] },
+        after: ['They only had one van to sell. Next year that $45K isn’t coming back, so the real earning power is $95K.'] },
+      { h: 'Margins, not just revenue', p: ['Revenue up 20% sounds great. But if gross margin dropped from 40% to 30%, they may be buying sales with big discounts.', 'Year 1: $500K revenue × 40% = $200K gross profit. Year 2: $600K × 30% = $180K. **More sales, less money.**'] },
+      { h: 'Quick checklist', li: ['**Do the numbers add up?** Revenue − costs should equal the profit shown. Mistakes happen, and sometimes they aren’t mistakes.', '**Big customer:** if one customer is 40% of sales and leaves after you buy, 40% of revenue walks out the door.', '**Repairs suspiciously low:** the seller may have stopped fixing things to make profit look better before the sale.', '**Owner works 70 hours:** you’ll either work them too or pay someone to.', '**Profit jumps right before the sale:** ask what changed.'] },
+      { h: 'What to do with a red flag', p: ['A red flag isn’t automatically a deal killer. It’s a question to ask the seller, and often a reason to pay less. Adjust the earnings to a normal year, then value the business on that.'] }
+    ],
+    value: [
+      { h: 'In plain English', p: [
+        'When you buy a small business you’re really buying its future earnings. The usual shortcut: **price = SDE × a multiple**. The multiple is roughly “how many years of earnings am I paying for up front?”',
+        'Pay 3× SDE and, ignoring loans and taxes, the business pays you back in about 3 years. After that, the earnings are profit on your investment.'] },
+      { h: 'Worked example', ex: { rows: [['Grooming shop SDE', '$150K', 'sub'], ['× multiple', '2.5', 'in'], ['= Price', '$375K', 'tot']] },
+        p: ['$150K × 2.5 = $375K. Payback: $375K ÷ $150K = 2.5 years.'] },
+      { h: 'What moves the multiple', p: ['Think of the multiple as a risk score turned upside down. Less risk, higher multiple.'],
+        ex: { cols: ['Pushes it UP', 'Pushes it DOWN'], rows: [['Growing revenue', 'Shrinking revenue'], ['Many small customers', 'One giant customer'], ['Written systems, trained staff', 'Owner does everything'], ['Steady profit for years', 'Profit jumped this year'], ['Long lease, good location', 'Lease ends soon']] } },
+      { h: 'Why a small change matters a lot', p: ['On $150K of SDE, each 0.5 change in the multiple is $75K of price. Arguing the multiple from 3.0 down to 2.5 is the same as getting $75K off.', 'And SDE matters just as much: if you knock $20K of fake add-backs out of SDE, at 2.5× that’s $50K off the price.'],
+        note: 'Ranges like 2–3.5× are rough guides for small owner-run businesses. Real multiples depend on industry, size and the deal. A business broker or the BizBuySell market reports show current numbers for an industry.' }
+    ],
+    cap: [
+      { h: 'How to read a P&L in 5 passes', p: ['When a new P&L lands on your desk, go through it in this order. Each pass uses one level of this game.'],
+        li: ['**1. Revenue:** how big, and growing or shrinking?', '**2. Gross margin:** gross profit ÷ revenue. Steady or slipping?', '**3. Operating profit:** gross profit − opex. Does the business itself make money?', '**4. Real earnings:** add back owner pay and true one-time costs (SDE), or interest, taxes and depreciation (EBITDA). Remove one-time gains.', '**5. Price:** SDE × a multiple that fits the risk you found.'] },
+      { h: 'A full run-through', ex: { rows: [['Revenue', '$1,000K', 'sub'], ['Gross profit (45%)', '$450K', 'sub'], ['− Opex', '$300K', 'in'], ['= Operating profit', '$150K', 'sub'], ['+ Owner salary', '$80K', 'in'], ['− One-time gain (sold equipment)', '$30K', 'in'], ['= SDE', '$200K', 'sub'], ['× 2.75 multiple', '', 'in'], ['= Offer', '$550K', 'tot']] },
+        p: ['$150K + $80K − $30K = $200K SDE. $200K × 2.75 = $550K.'] },
+      { h: 'Making the offer', p: ['Start a bit below your fair number so there’s room to meet in the middle, but not so low that the seller stops talking. Explain your number with what you found: “Your SDE includes a $30K equipment sale that won’t repeat.” Sellers accept a lower price more easily when they can see the reason.'] }
+    ]
+  };
+  window.SUBJECT.levels.forEach(l => { if (D[l.id]) l.deep = D[l.id]; });
+})();

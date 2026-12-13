@@ -373,10 +373,21 @@ function modal(html, onAct, keep) {
   return { el: m, close };
 }
 const hudSafe = () => { if (view === 'play') hud(); };
+/* "Explain it more" (deep.js): each level may carry deep: [sections]; otherwise the lesson text is shown. */
+const plain = h => String(h).replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+let deepQ = null;
+const deepBtn = id => window.GFDeep ? window.GFDeep.button(`data-deep="${id}"`, 'Explain it more') : '';
+function railDeep(id) {
+  const L = LV.find(l => l.id === id) || LV[LI]; if (!window.GFDeep || !L) return;
+  window.GFDeep.open({ kicker: 'Cargo Line · ' + L.concept, title: L.deepTitle || L.concept,
+    sections: L.deep || [{ h: 'The idea', p: L.teach.split(/<br\s*\/?><br\s*\/?>/).map(plain) }],
+    ask: { game: 'Cargo Line (a railroad tycoon game that teaches reading a P&L)', concept: L.concept, summary: plain(L.teach), question: deepQ ? plain(deepQ.q) : '' } });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-deep]'); if (b) { e.stopPropagation(); railDeep(b.dataset.deep); } }, true);
 function intro() {
   const L = LV[LI];
   modal(`<div class="kick">Level ${LI + 1} · ${esc(L.concept)}</div><h2>${esc(L.title)}</h2><p>${L.teach}</p>
-   <div class="goalcard"><b>Goal:</b> ${L.goalText}, within <b>${L.quarters} quarters</b>.<br><small>Starting cash ${$(L.cash)}${L.overhead ? ` · head office ${$(L.overhead)}/qtr` : ''}${L.loans ? ` · bank loans up to ${$(L.loans)} at ${L.rate * 100}%/qtr` : ''}</small></div>
+   ${deepBtn(L.id)}<div class="goalcard"><b>Goal:</b> ${L.goalText}, within <b>${L.quarters} quarters</b>.<br><small>Starting cash ${$(L.cash)}${L.overhead ? ` · head office ${$(L.overhead)}/qtr` : ''}${L.loans ? ` · bank loans up to ${$(L.loans)} at ${L.rate * 100}%/qtr` : ''}</small></div>
    <p style="font-size:14px;color:#5b6478">Hit the goal, then the board asks you 3 questions about your numbers. Get at least 2 right to win the level.</p>
    <button class="cta" data-m="ok">Let’s roll</button>`, () => { renderPanel(); hud(); });
 }
@@ -493,11 +504,11 @@ function nextQ() {
 
 /* ---------- questions ---------- */
 function ask(q, o) {
-  let hinted = false, picked = null, done = false;
+  let hinted = false, picked = null, done = false; deepQ = q;
   const units = { '$K': ['$', 'K'], '%': ['', '%'], '×': ['', '×'], trips: ['', 'trips'], quarters: ['', 'qtrs'] };
   const m = modal('', (v, b, close, el) => {
     if (done) { if (v === 'next') { close(); if (window.GFCalc) GFCalc.show(false); o.after(ok); } return; }
-    if (v === 'hint') { if (st.coins >= 5) { st.coins -= 5; save(); } hinted = true; el.querySelector('.hintbox').innerHTML = `<div class="hint">💡 ${q.hint}</div>`; return; }
+    if (v === 'hint') { if (st.coins >= 5) { st.coins -= 5; save(); } hinted = true; el.querySelector('.hintbox').innerHTML = `<div class="hint">💡 ${q.hint}</div>${deepBtn(q.concept)}`; return; }
     if (v.startsWith('o')) { picked = +v.slice(1); return check(); }
     if (v.startsWith('r')) { picked = v.slice(1); el.querySelectorAll('tr.rowbtn').forEach(t => t.classList.toggle('pick', t.dataset.m === v)); el.querySelector('[data-m=check]').disabled = false; return; }
     if (v === 'check') check();
@@ -509,10 +520,11 @@ function ask(q, o) {
     if (q.kind === 'num') { const raw = el.querySelector('input').value.replace(/[$,K%×xa-z\s]/gi, ''); const n = parseFloat(raw); if (!isFinite(n)) return; correct = Math.abs(n - q.ans) <= (q.tol || 0.5); }
     else if (q.kind === 'choice') { correct = picked === q.ans; el.querySelectorAll('.opt').forEach((b, i) => { if (i === q.ans) b.classList.add('right'); else if (i === picked) b.classList.add('wrong'); }); }
     else { correct = picked === q.ans; el.querySelectorAll('tr.rowbtn').forEach(t => { const nm = t.dataset.m.slice(1); if (nm === q.ans) t.classList.add('right'); else if (nm === picked) t.classList.add('wrong'); }); }
-    done = true; buzz(correct ? 20 : [30, 40, 30]); ok = o.strict ? correct && !hinted : correct;
+    done = true; deepQ = null; buzz(correct ? 20 : [30, 40, 30]); ok = o.strict ? correct && !hinted : correct;
     const pre = units[q.unit] ? units[q.unit][0] : '', post = q.unit === '$K' ? 'K' : q.unit === '%' ? '%' : q.unit === '×' ? '×' : ' ' + (units[q.unit] ? units[q.unit][1] : '');
     el.querySelector('.fbbox').innerHTML = `<div class="fb ${correct ? 'ok' : 'no'}"><b>${correct ? (hinted ? 'Right, with a hint.' : 'Right!') : q.kind === 'num' ? `Not quite. It’s ${pre}${q.ans.toLocaleString('en-US')}${post}.` : 'Not quite.'}</b> ${q.why}</div>`;
     el.querySelectorAll('[data-m=check],[data-m=hint]').forEach(b => b.remove());
+    if (!correct && window.GFDeep) el.querySelector('.fbbox').insertAdjacentHTML('beforeend', deepBtn(q.concept));
     el.querySelector('.actions').innerHTML = `<button class="cta" data-m="next">${o.nextLabel || 'Continue'}</button>`;
   }
   const u = units[q.unit] || ['', q.unit || ''];
@@ -521,7 +533,7 @@ function ask(q, o) {
   else if (q.kind === 'num') body = `<div class="numin">${u[0] ? `<span>${u[0]}</span>` : ''}<input inputmode="decimal" autocomplete="off" placeholder="Your answer"><span>${u[1]}</span></div>`;
   else body = `<table class="lines tapl"><tr><th>Line</th>${q.cols.map(c => `<th>${{ rev: 'Revenue', trip: 'Fuel & crew', upkeep: 'Upkeep', dep: 'Deprec.' }[c]}</th>`).join('')}</tr>${q.rows.map(rw => `<tr class="rowbtn" data-m="r${esc(rw.name)}"><td>${esc(rw.name)}</td>${q.cols.map(c => `<td data-num="${rw[c]}">${$(rw[c])}</td>`).join('')}</tr>`).join('')}</table>`;
   m.el.querySelector('.sheet').innerHTML = `${o.dots || ''}<div class="kick">${o.kick}</div><h2 style="font-size:19px;line-height:1.35">${wrapN(q.q)}</h2>${body}
-    <div class="hintbox"><button class="hintb" data-m="hint">💡 Hint (5 🪙)</button></div><div class="fbbox"></div>
+    <div class="hintbox"><button class="hintb" data-m="hint">💡 Hint (5 🪙)</button> ${deepBtn(q.concept)}</div><div class="fbbox"></div>
     <div class="actions">${q.kind === 'choice' ? '' : `<button class="cta" data-m="check" ${q.kind === 'line' ? 'disabled' : ''}>Check</button>`}</div>`;
   if (q.kind === 'num') {
     const inp = m.el.querySelector('input'); inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });

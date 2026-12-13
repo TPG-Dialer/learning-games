@@ -234,6 +234,24 @@ ${cta}${!due.length && nd ? `<p style="margin:10px 0 0;font-size:14px">Next revi
   window.scrollTo(0, 0);
 }
 
+/* ---------- explain it more (deep.js) ---------- */
+/* A level can carry deep: [sections] with a longer explanation. Without it, the reader shows the lesson
+   plus worked examples taken from the level's own puzzles (never the puzzle on screen). */
+const deepBtn = (id, label) => window.GFDeep ? window.GFDeep.button(`data-act="deep" data-id="${id}"`, label) : '';
+function openDeep(id) {
+  const l = L(id); if (!l || !window.GFDeep) return;
+  const cur = view === 'play' && ses && ses.list[ses.i] ? ses.list[ses.i].p : null;
+  let sections = l.deep;
+  if (!sections) {
+    const ex = l.puzzles.concat(l.more || []).filter(p => !p.gen && p.why && p !== cur && p.type !== 'haggle' && p.type !== 'quest' && !PZ(p.type)).slice(0, 4);
+    sections = [{ h: 'The idea', p: l.concept.body }].concat(ex.length ? [{ h: 'Worked examples', li: ex.map(p => `**${p.prompt}** ${p.why}`) }] : []);
+  }
+  window.GFDeep.open({
+    kicker: `${S.title} · ${l.name}`, title: l.concept.title, sections,
+    ask: { game: S.title + (S.subtitle ? ' (' + S.subtitle + ')' : ''), concept: l.concept.title, summary: l.concept.body.join(' '), question: cur && !ses.done ? cur.prompt : '' }
+  });
+}
+
 /* ---------- lesson ---------- */
 function renderLesson(id) {
   view = 'lesson';
@@ -241,6 +259,7 @@ function renderLesson(id) {
   frame(l.name, `<div class="card lesson pop">${art(l)}${sellerRow(l, 'talk', l.intro || W.intro((l.seller || {}).name || 'the owner', l.biz))}
 <div class="biz">Level ${i + 1} · ${esc(l.biz)}</div><h2>${esc(l.concept.title)}</h2>
 ${l.concept.body.map(p => `<p>${esc(p)}</p>`).join('')}
+${deepBtn(l.id, l.deep ? 'Explain it more' : 'More examples')}
 <p style="color:var(--mute);font-size:14px">${l.puzzles.length} puzzles. Get ${need(l.puzzles.length)} right without a hint ${esc(W.passGoal)}.</p></div>
 <button class="cta" data-act="play" data-id="${id}">${esc(W.start)}</button>`, true);
   window.scrollTo(0, 0);
@@ -411,7 +430,7 @@ function renderPlay(top) {
   const dots = ses.list.map((_, k) => `<i class="${k < ses.res.length ? (ses.res[k] ? 'ok' : 'bad') : k === ses.i ? 'cur' : ''}"></i>`).join('');
   const kicker = ses.kind === 'level' ? `Puzzle ${ses.i + 1} of ${ses.list.length} · ${esc(l.biz)}` : `${ses.kind === 'review' ? 'Review' : 'Practice'} · ${esc(l.name)}`;
   const mood = ses.done ? (ses.ok ? MOOD.ok : MOOD.bad) : (ses.mood || 'talk');
-  const body = `<div class="dots">${dots}</div>${sellerRow(l, mood, ses.line)}<div class="kicker">${kicker}</div><p class="prompt">${NW(esc(p.prompt))}</p>
+  const body = `<div class="dots">${dots}</div>${sellerRow(l, mood, ses.line)}<div class="kicker">${kicker}</div><p class="prompt">${NW(esc(p.prompt))}</p>${window.GFDeep && !ses.done ? `<div class="deeprow">${deepBtn(lid, 'Explain: ' + l.name)}</div>` : ''}
 ${p.note ? `<div class="note">${NW(esc(p.note))}</div>` : ''}${p.table ? table(p.table, false, true) : ''}${p.pnl ? statement(p.pnl, p.type === 'tap') : ''}
 <div id="ix">${interaction(p)}</div>
 ${ses.hint ? `<div class="hinttext">${NW(esc(p.hint))}</div>` : ''}
@@ -442,7 +461,7 @@ function plugApi(l) {
 function sheet(p) {
   const ok = ses.ok, last = ses.i === ses.list.length - 1;
   return `<div class="sheet ${ok ? 'ok' : 'bad'}" role="status"><h3>${ok ? (ses.hint ? 'Right, with a hint' : 'Correct!') : 'Not quite'}</h3><p>${ses.extra ? esc(ses.extra) + ' ' : ''}${esc(p.why)}</p>
-<button class="cta" data-act="next">${last ? 'See the result' : 'Continue'}</button></div>`;
+${!ok && window.GFDeep ? deepBtn(ses.list[ses.i].lid, 'Explain this idea more') : ''}<button class="cta" data-act="next">${last ? 'See the result' : 'Continue'}</button></div>`;
 }
 function check() {
   const p = ses.list[ses.i].p;
@@ -541,7 +560,7 @@ ${nd ? `<p style="color:var(--mute)">Next review: ${esc(niceDate(nd))}</p>` : ''
 ${l.capstone ? `<p>${W.capText}</p>` : ''}${bonus ? `<p style="color:var(--mute)">+${bonus} coin bonus</p>` : ''}</div>
 ${nl ? `<button class="cta" data-act="lesson" data-id="${nl.id}">${esc(W.nextBtn)}: ${esc(nl.biz)}</button>` : ''}<button class="cta alt" data-act="home">${EMB ? 'Back to town' : esc(W.back)}</button>`
     : `<div class="card result pop">${art(l)}${sellerRow(l, MOOD.bad, W.failLine)}<h2>${esc(W.failHead)}</h2><p>You got ${right} of ${n} right without hints. You need ${ned} ${esc(W.failNeed)}. You now know the traps; try again.</p></div>
-<button class="cta" data-act="play" data-id="${l.id}">${esc(W.retry)}</button><button class="cta alt" data-act="lesson" data-id="${l.id}">Reread the lesson</button>`;
+<button class="cta" data-act="play" data-id="${l.id}">${esc(W.retry)}</button><button class="cta alt" data-act="lesson" data-id="${l.id}">Reread the lesson</button>${window.GFDeep ? `<div style="text-align:center;margin-top:10px">${deepBtn(l.id, 'Explain it more')}</div>` : ''}`;
   frame(pass ? W.win : W.failTitle, body, true);
   window.scrollTo(0, 0);
   if (pass) { tone('win'); confetti(); }
@@ -593,6 +612,7 @@ app.addEventListener('click', e => {
   if (a === 'locked') { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
   if (a === 'sound') { st.sound = !st.sound; save(); return renderHome(); }
   if (a === 'reset') return confirmReset();
+  if (a === 'deep') return openDeep(id);
   if (!ses || view !== 'play') return;
   if (a === 'next') return next();
   if (a === 'pic') { st.pic = b.dataset.v === '1'; save(); ses.still = false; return renderPlay(); }
