@@ -1,5 +1,6 @@
 /* Game Factory engine. Renders any subject file shaped like subjects/pnl.js:
-   levels with a concept card and puzzles (tap, choice, number, sort, slider, order, haggle, quest),
+   levels with a concept card and puzzles (tap, choice, number, sort, slider, order, haggle, quest,
+   or a plug-in type registered in window.GF_PUZZLES[type] = { mount(el, p, api), summary(p, data) }),
    subject words (S.words), cast ('seller' or 'coach'), level art ('shop' or 'peak', or the subject's own S.drawArt(l, locked, esc)),
    a seller character, waterfall pictures, mastery check to advance, coins and hints,
    streak and spaced review. */
@@ -23,6 +24,7 @@ const money = k => k >= 1000 ? '$' + (k / 1000).toFixed(2).replace(/\.?0+$/, '')
 const kfmt = v => '$' + Math.round(v).toLocaleString('en-US') + 'K';
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const L = id => S.levels.find(l => l.id === id);
+const PZ = t => (window.GF_PUZZLES || {})[t];
 /* Subject vocabulary. Defaults are the Deal Desk words; a subject overrides any of them in S.words. */
 const W = Object.assign({
   back: 'Back to the desk', next: 'Next deal', practice: 'Practice a random deal', stat1: 'Portfolio', closed: 'Deals closed', list: 'Deals on your desk',
@@ -266,7 +268,7 @@ function startReview(practice) {
 function setup() {
   const { p } = ses.list[ses.i];
   ses.ans = p.type === 'sort' ? {} : p.type === 'number' ? '' : p.type === 'order' ? [] : null;
-  ses.hint = false; ses.done = false; ses.extra = ''; ses.moved = false;
+  ses.hint = false; ses.done = false; ses.extra = ''; ses.moved = false; ses.cx = null; ses.plugLine = null;
   ses.line = pick(LINES.talk);
   ses.order = p.type === 'choice' ? shuffle(range(p.options.length)) : (p.type === 'sort' || p.type === 'order') ? shuffle(range(p.items.length)) : null;
   if (p.type === 'slider') { ses.vals = {}; p.inputs.forEach(x => ses.vals[x.k] = x.start); }
@@ -333,6 +335,8 @@ ${ses.done ? '' : `<div class="qev pop"><span>${esc(step.when || 'Step ' + (q.k 
 ${q.order.map(i => `<button class="opt" data-act="qopt" data-i="${i}">${esc(step.options[i].t)}</button>`).join('')}`}</div>`;
 }
 function interaction(p) {
+  const pz = PZ(p.type);
+  if (pz) return ses.done ? (pz.summary ? pz.summary(p, ses.cx) : '') : '<div class="cx"></div>';
   if (p.type === 'quest') return questHTML(p);
   if (p.type === 'tap') return '';
   if (p.type === 'choice') return ses.order.map(i => {
@@ -365,7 +369,7 @@ function ready() {
   if (p.type === 'order') return ses.ans.length === p.items.length;
   if (p.type === 'number') return ses.ans !== '' && ses.ans !== '.';
   if (p.type === 'slider') return ses.moved;
-  if (p.type === 'haggle' || p.type === 'quest') return false;
+  if (p.type === 'haggle' || p.type === 'quest' || PZ(p.type)) return false;
   return ses.ans !== null;
 }
 function renderPlay(top) {
@@ -378,13 +382,29 @@ function renderPlay(top) {
 ${p.note ? `<div class="note">${NW(esc(p.note))}</div>` : ''}${p.table ? table(p.table, false, true) : ''}${p.pnl ? statement(p.pnl, p.type === 'tap') : ''}
 <div id="ix">${interaction(p)}</div>
 ${ses.hint ? `<div class="hinttext">${NW(esc(p.hint))}</div>` : ''}
-${ses.done ? '' : `<div class="row">${ses.hint && (p.type === 'haggle' || p.type === 'quest') ? '' : `<button class="cta alt hint" data-act="hint" ${ses.hint ? 'disabled' : ''}>Hint ${st.coins >= HINT_COST ? '−' + HINT_COST : 'free'}</button>`}${p.type === 'haggle' || p.type === 'quest' ? '' : `<button class="cta" data-act="check" ${ready() ? '' : 'disabled'}>Check</button>`}</div>`}
+${ses.done ? '' : `<div class="row">${ses.hint && (p.type === 'haggle' || p.type === 'quest' || PZ(p.type)) ? '' : `<button class="cta alt hint" data-act="hint" ${ses.hint ? 'disabled' : ''}>Hint ${st.coins >= HINT_COST ? '−' + HINT_COST : 'free'}</button>`}${p.type === 'haggle' || p.type === 'quest' || PZ(p.type) ? '' : `<button class="cta" data-act="check" ${ready() ? '' : 'disabled'}>Check</button>`}</div>`}
 <div class="spacer"></div>${ses.done ? sheet(p) : ''}`;
   const y = window.scrollY;
   frame(ses.kind === 'level' ? l.name : 'Daily review', body, true);
   if (window.GFCalc) window.GFCalc.setTarget(p.type === 'number' && !ses.done ? { unit: p.unit } : null);
   window.scrollTo(0, top ? 0 : y);
   ses.still = false;
+  const pz = PZ(p.type), cx = app.querySelector('.cx');
+  if (pz && cx && !ses.done) pz.mount(cx, p, plugApi(l));
+}
+/* What a plug-in puzzle can do: finish (ok, extra text, seller line, data for its summary), talk, beep, hide the hint button. */
+function plugApi(l) {
+  return {
+    done(ok, extra, line, data) { if (ses.done) return; ses.extra = extra || ''; ses.cx = data; ses.plugLine = line || null; resolve(ok); },
+    say(line, mood) {
+      const b = app.querySelector('.seller .bubble'), w = app.querySelector('.seller .avw');
+      if (b) b.innerHTML = `<b>${esc((l.seller || {}).name || W.who)}</b>${esc(line)}`;
+      if (w && mood) { w.className = 'avw ' + mood; w.innerHTML = seller(l, mood); }
+    },
+    tone: ok => tone(ok), esc, ok: MOOD.ok, bad: MOOD.bad,
+    hideHint() { const h = app.querySelector('.row .hint'); if (h) h.remove(); },
+    hinted: () => ses.hint
+  };
 }
 function sheet(p) {
   const ok = ses.ok, last = ses.i === ses.list.length - 1;
@@ -405,7 +425,8 @@ function resolve(ok) {
   ses.done = true; ses.ok = ok; ses.still = true;
   const counted = ok && !ses.hint;
   ses.res[ses.i] = counted;
-  if (!['haggle', 'quest'].includes(ses.list[ses.i].p.type)) ses.line = pick(ok ? LINES.caught : LINES.smug);
+  if (ses.plugLine) { ses.line = ses.plugLine; ses.plugLine = null; }
+  else if (!['haggle', 'quest'].includes(ses.list[ses.i].p.type)) ses.line = pick(ok ? LINES.caught : LINES.smug);
   const gain = ok ? (ses.hint ? 5 : 10) : 0;
   st.coins += gain;
   tone(ok);
