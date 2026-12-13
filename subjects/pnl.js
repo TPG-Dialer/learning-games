@@ -315,3 +315,130 @@ window.SUBJECT = {
     }
   ]
 };
+
+/* ---------- More puzzles: each level draws from its puzzles plus these, so replays and reviews rotate.
+   gen: R => puzzle builds fresh numbers every time. take: n shows n items from a bigger sort bank. ---------- */
+(function () {
+  const M = {
+    rev: [
+      { gen: R => { const a = R.rnd(10, 40) * 20, g = R.pick([5, 10, 15, 20, 25]), b = a + a * g / 100;
+        return { type: 'number', prompt: `A bakery’s revenue went from $${a}K last year to $${b}K this year. What was the growth rate?`,
+          pnl: { cols: ['Last year', 'This year'], rows: [['Revenue', [a, b], 'sub']] }, answer: g, tol: 0.5, unit: '%',
+          hint: `Change ÷ starting point. The change is $${b - a}K.`, why: `$${b}K − $${a}K = $${b - a}K. $${b - a}K ÷ $${a}K = ${g}% growth.` }; } },
+      { gen: R => { const n = R.rnd(4, 15) * 10, pr = R.pick([3, 4, 5, 6, 7]), item = R.pick(['cupcakes', 'baguettes', 'pies', 'cookie boxes']);
+        return { type: 'number', prompt: `Rosie sells ${n},000 ${item} a year at $${pr} each. What is the revenue from ${item}, in $ thousands?`, answer: n * pr, tol: 0, unit: '$K',
+          hint: 'Revenue = units sold × price.', why: `${n},000 × $${pr} = $${n * pr}K. Every revenue line is some number sold times some price.` }; } },
+      { type: 'sort', take: 5, prompt: 'More money landed in Rosie’s account. Revenue or not?', buckets: ['Revenue', 'Not revenue'],
+        items: [['Birthday cake orders', 0], ['Online cookie sales', 0], ['Farmers market stall sales', 0], ['Wholesale bread to a café', 0], ['Delivery fees customers paid', 0],
+          ['Loan from her brother', 1], ['Tax refund', 1], ['Rosie’s own savings put in', 1], ['Money from selling the old delivery van', 1]],
+        hint: 'Did a customer pay for something the bakery sells?', why: 'Revenue is only what customers paid for the bakery’s products and services. Loans, refunds, owner cash and selling old equipment bring cash in, but they aren’t sales.' },
+      { type: 'choice', prompt: 'Rosie’s revenue is $460K this year and was $460K last year, but prices rose 10%. What does that tell you?',
+        options: ['She sold fewer items than last year', 'The business is growing', 'Nothing, revenue is flat', 'Her costs went down'], answer: 0,
+        hint: 'Revenue = price × number sold. Price went up…',
+        why: 'Same revenue at 10% higher prices means about 9% fewer items sold. Flat revenue can hide shrinking customer demand.' }
+    ],
+    gp: [
+      { gen: R => { const rev = R.rnd(4, 12) * 100, m = R.pick([40, 50, 60, 65, 70, 75]), cogs = rev * (100 - m) / 100;
+        return { type: 'number', prompt: 'What is this coffee shop’s gross margin?', pnl: { cols: ['2025'], rows: [['Revenue', [rev], 'sub'], ['Cost of goods sold', [cogs], 'in'], ['Gross profit', [rev - cogs], 'sub']] },
+          answer: m, tol: 0.5, unit: '%', hint: 'Gross profit ÷ revenue.', why: `$${rev - cogs}K ÷ $${rev}K = ${m}%. That’s ${m}¢ of every dollar left after making the product.` }; } },
+      { gen: R => { const rev = R.rnd(5, 14) * 50, gp = R.rnd(4, 7) * rev / 10;
+        return { type: 'number', prompt: 'Fill in the missing cost of goods sold.', pnl: { cols: ['2025'], rows: [['Revenue', [rev], 'sub'], ['Cost of goods sold', ['?'], 'in'], ['Gross profit', [gp], 'sub']] },
+          answer: rev - gp, tol: 0, unit: '$K', hint: 'Revenue − gross profit = COGS.', why: `$${rev}K − $${gp}K = $${rev - gp}K of COGS.` }; } },
+      { type: 'sort', take: 5, prompt: 'Is each cost part of making the coffee (COGS), or a cost of running the shop?', buckets: ['COGS', 'Running cost'],
+        items: [['Coffee beans', 0], ['Milk', 0], ['Paper cups and lids', 0], ['Pastries bought to resell', 0], ['Syrups', 0],
+          ['Rent', 1], ['Manager’s salary', 1], ['Insurance', 1], ['Website', 1], ['Accountant’s fees', 1]],
+        hint: 'Does the cost go up with every cup sold?', why: 'COGS rises with each cup: beans, milk, cups. Rent, salaries and insurance stay about the same whether you sell 100 cups or 1,000.' },
+      { type: 'choice', prompt: 'Marco’s bean supplier raises prices 20%. Marco keeps his menu prices the same. What happens first?',
+        options: ['Gross margin shrinks', 'Revenue goes up', 'Rent goes up', 'Nothing changes until year end'], answer: 0,
+        hint: 'Beans are part of COGS.', why: 'Higher bean costs raise COGS on every cup, so gross profit and gross margin fall right away. Revenue only changes if prices or cups sold change.' }
+    ],
+    op: [
+      { gen: R => { const rev = R.rnd(6, 15) * 100, gp = rev / 2, opex = R.rnd(15, Math.floor(gp / 10) - 3) * 10;
+        return { type: 'number', prompt: 'Work out this landscaper’s operating profit.', pnl: { cols: ['2025'], rows: [['Revenue', [rev], 'sub'], ['Cost of jobs', [rev - gp], 'in'], ['Gross profit', [gp], 'sub'], ['Operating expenses', [opex], 'in'], ['Operating profit', ['?'], 'tot']] },
+          answer: gp - opex, tol: 0, unit: '$K', hint: 'Gross profit − operating expenses.', why: `$${gp}K − $${opex}K = $${gp - opex}K of operating profit.` }; } },
+      { gen: R => { const rev = R.rnd(5, 12) * 100, m = R.pick([10, 15, 20, 25, 30]), op = rev * m / 100;
+        return { type: 'number', prompt: `Operating profit is $${op}K on $${rev}K of revenue. What is the operating margin?`, answer: m, tol: 0.5, unit: '%',
+          hint: 'Operating profit ÷ revenue.', why: `$${op}K ÷ $${rev}K = ${m}%. ${m}¢ of each dollar is left after every running cost.` }; } },
+      { type: 'sort', take: 5, prompt: 'Does each GreenEdge cost move with the number of jobs, or stay about the same?', buckets: ['Moves with jobs', 'Stays the same'],
+        items: [['Mulch and plants', 0], ['Fuel driven to each job', 0], ['Crew hours on each job', 0], ['Dump fees per load', 0],
+          ['Office rent', 1], ['Insurance', 1], ['Office manager’s salary', 1], ['Scheduling software', 1], ['Website', 1]],
+        hint: 'Would the cost double if jobs doubled?', why: 'Materials, fuel and crew time rise with each job. Rent, insurance and office salaries are fixed, which is why more jobs can make profit jump.' },
+      { type: 'choice', prompt: 'GreenEdge keeps a 50% gross margin and opex stays fixed. Revenue grows 10%. Operating profit grows…',
+        options: ['More than 10%', 'Exactly 10%', 'Less than 10%', 'Not at all'], answer: 0,
+        hint: 'Gross profit grows 10%, but opex doesn’t grow.',
+        why: 'All the extra gross profit drops to operating profit because opex doesn’t rise. A small revenue gain makes a bigger profit gain. That’s operating leverage.' }
+    ],
+    sde: [
+      { gen: R => { const p = R.rnd(4, 12) * 10, s = R.rnd(7, 12) * 10, perk = R.rnd(1, 3) * 5, one = R.rnd(1, 4) * 5;
+        return { type: 'number', prompt: 'Calculate this shop’s SDE.', pnl: { cols: ['2025'], rows: [['Profit', [p], 'tot'], ['Owner’s salary', [s], 'in'], ['Owner’s car and phone', [perk], 'in'], ['One-time lawsuit settlement', [one], 'in']] },
+          answer: p + s + perk + one, tol: 0, unit: '$K', hint: 'Profit + owner’s salary + perks + one-time costs.', why: `$${p}K + $${s}K + $${perk}K + $${one}K = $${p + s + perk + one}K of SDE.` }; } },
+      { type: 'sort', take: 5, prompt: 'Add back, or a real cost you’d keep paying?', buckets: ['Add back', 'Real cost'],
+        items: [['Owner’s salary', 0], ['Owner’s car lease', 0], ['Owner’s family phone plan', 0], ['One-time lawsuit settlement', 0], ['Owner’s personal health insurance', 0],
+          ['Mechanics’ wages', 1], ['Shop rent', 1], ['Parts', 1], ['Bookkeeper you’d still need', 1]],
+        hint: 'Does the cost disappear when you take over?', why: 'Owner pay, owner perks and true one-time costs go away with the seller. Wages, rent, parts and a bookkeeper you’d still need stay.' },
+      { type: 'choice', prompt: 'Vince is the head mechanic, 60 hours a week. You won’t work in the shop. How should you treat his salary?',
+        options: ['Add it back, then subtract what a hired mechanic costs', 'Add it all back', 'Ignore it', 'Double it'], answer: 0,
+        hint: 'Someone still has to fix the cars.',
+        why: 'SDE assumes an owner who works. If you won’t, a hired mechanic replaces Vince, so his pay isn’t fully free money for you.' },
+      { type: 'choice', prompt: 'The seller’s nephew is paid $50K but rarely shows up. You won’t replace him. Should you add it back?',
+        options: ['Yes: that cost goes away when you take over', 'No: wages are never add-backs', 'Only half', 'Only if he quits first'], answer: 0,
+        hint: 'Ask whether the cost disappears.', why: 'If nobody needs to replace him, the $50K disappears with the seller, so it’s an add-back. Check that he really does no work first.' }
+    ],
+    ebitda: [
+      { gen: R => { const np = R.rnd(4, 15) * 10, i = R.rnd(2, 6) * 5, t = R.rnd(2, 8) * 5, d = R.rnd(3, 8) * 10;
+        return { type: 'number', prompt: 'What is this gym’s EBITDA?', pnl: { cols: ['2025'], rows: [['Net profit', [np], 'tot'], ['Interest', [i], 'in'], ['Taxes', [t], 'in'], ['Depreciation', [d], 'in']] },
+          answer: np + i + t + d, tol: 0, unit: '$K', hint: 'Start at net profit and add back interest, taxes and depreciation.', why: `$${np}K + $${i}K + $${t}K + $${d}K = $${np + i + t + d}K of EBITDA.` }; } },
+      { gen: R => { const life = R.pick([5, 8, 10]), per = R.rnd(2, 9) * 5, cost = per * life;
+        return { type: 'number', prompt: `Tasha buys $${cost}K of rowing machines that last ${life} years. How much depreciation hits each year’s P&L?`, answer: per, tol: 0, unit: '$K',
+          hint: 'Cost ÷ years of life.', why: `$${cost}K ÷ ${life} years = $${per}K a year. The cash left on day one; the P&L feels it a slice at a time.` }; } },
+      { type: 'sort', take: 5, prompt: 'To get EBITDA, which costs do you strip out?', buckets: ['Strip out', 'Keep'],
+        items: [['Interest on the seller’s loan', 0], ['Income taxes', 0], ['Depreciation on treadmills', 0], ['Amortization of a software license', 0],
+          ['Trainer wages', 1], ['Rent', 1], ['Electricity', 1], ['Marketing', 1], ['Cleaning', 1]],
+        hint: 'E-B-I-T-D-A: interest, taxes, depreciation, amortization.', why: 'EBITDA strips interest, taxes, depreciation and amortization. Every cost of running the gym day to day stays in.' },
+      { type: 'choice', prompt: 'Gym A and Gym B both have $200K EBITDA. A’s machines are 10 years old and worn out; B’s are new. Which is the better buy at the same price?',
+        options: ['Gym B: A will soon need a lot of cash for new machines', 'Gym A: older machines mean less depreciation', 'They’re the same, EBITDA is equal', 'Gym A: it’s been around longer'], answer: 0,
+        hint: 'EBITDA ignores the cost of replacing equipment.', why: 'EBITDA leaves out depreciation, so it hides that A’s machines must be replaced soon. That cash comes out of your pocket.' }
+    ],
+    flags: [
+      { gen: R => { const rev = R.rnd(4, 10) * 100, pct = R.pick([20, 30, 40, 50, 60]), big = rev * pct / 100;
+        return { type: 'number', prompt: `Harbor Marine’s revenue is $${rev.toLocaleString('en-US')}K. Its biggest customer, a marina, pays $${big}K. What percent of revenue is that one customer?`, answer: pct, tol: 0.5, unit: '%',
+          hint: 'Biggest customer ÷ revenue.', why: `$${big}K ÷ $${rev}K = ${pct}%. ${pct >= 30 ? 'That’s a lot riding on one customer: lose them and the business shrinks overnight.' : 'Lower is safer: no single customer can sink the business.'}` }; } },
+      { gen: R => { const p = R.rnd(8, 20) * 10, g = R.rnd(3, 8) * 10;
+        return { type: 'number', prompt: `Profit was $${p + g}K this year, including a $${g}K gain from selling a delivery van. What did the business really earn?`, answer: p, tol: 0, unit: '$K',
+          hint: 'Take out the one-time gain.', why: `$${p + g}K − $${g}K = $${p}K. You can only sell the van once, so the gain won’t come back next year.` }; } },
+      { type: 'sort', take: 5, prompt: 'More from Hal’s books. Red flag or normal?', buckets: ['Red flag', 'Normal'],
+        items: [['One customer is 60% of sales', 0], ['Gross margin shrank three years in a row', 0], ['Repairs were $0 for five years', 0], ['The totals don’t add up', 0], ['Profit jumped from an insurance payout', 0],
+          ['Sales dip every winter', 1], ['Rent rises 3% a year', 1], ['Steady margins for five years', 1], ['Biggest customer is 8% of sales', 1]],
+        hint: 'Would it make next year worse than this year looks?', why: 'Concentration, shrinking margins, skipped repairs, bad math and one-time gains all make the business look better than it is. Seasonal dips and normal rent rises are just business.' },
+      { type: 'choice', prompt: 'Revenue grew 30%, but gross margin fell from 40% to 28%. What most likely happened?',
+        options: ['Growth was bought with discounts, or costs ran away', 'The business is healthier than ever', 'The accountant made a typo', 'Nothing, margins always fall with growth'], answer: 0,
+        hint: 'Each dollar of sales now keeps less.', why: 'More sales that keep less of each dollar is fragile growth. Ask whether prices were cut or costs jumped before you pay for it.' }
+    ],
+    value: [
+      { gen: R => { const sde = R.rnd(10, 40) * 10, m = R.pick([2, 2.5, 3, 3.5]);
+        return { type: 'number', prompt: `A groomer has verified SDE of $${sde}K. Similar businesses sell for ${m}× SDE. What’s a fair price, in $ thousands?`, answer: sde * m, tol: 0, unit: '$K',
+          hint: 'Price = SDE × multiple.', why: `$${sde}K × ${m} = $${sde * m}K.` }; } },
+      { gen: R => { const sde = R.rnd(10, 30) * 20, m = R.pick([2, 2.5, 3, 3.5, 4]);
+        return { type: 'number', prompt: `A seller asks $${sde * m}K for a business with $${sde}K of SDE. What multiple of SDE are they asking?`, answer: m, tol: 0.05, unit: '',
+          hint: 'Price ÷ SDE.', why: `$${sde * m}K ÷ $${sde}K = ${m}× SDE. ${m >= 4 ? 'That’s high for a small owner-run business.' : 'That’s in the usual range.'}` }; } },
+      { gen: R => { const fake = R.rnd(2, 8) * 10, m = R.pick([2, 2.5, 3]);
+        return { type: 'number', prompt: `You find a $${fake}K add-back that isn’t real. The business sells at ${m}× SDE. How much should your offer drop?`, answer: fake * m, tol: 0, unit: '$K',
+          hint: 'Every $1 of SDE is worth the multiple.', why: `$${fake}K × ${m} = $${fake * m}K off the price. Fake add-backs cost you the multiple, not just the dollar.` }; } },
+      { type: 'choice', prompt: 'Two groomers both have $200K SDE. A gets 40% of sales from one kennel contract. B has 900 regular clients. Which deserves the higher multiple?',
+        options: ['B: earnings spread over many clients are safer', 'A: a big contract is reliable', 'Same SDE, same multiple', 'A: fewer clients to manage'], answer: 0,
+        hint: 'What happens if the kennel leaves?', why: 'Risk lowers the multiple. Lose A’s kennel and 40% of sales vanish. B can lose any client and barely notice.' }
+    ],
+    cap: [
+      { gen: R => { const sde = R.rnd(35, 50) * 10, m = R.pick([2.5, 2.75, 3]);
+        return { type: 'number', prompt: `A second plumbing company has $${sde}K of SDE. Plumbing companies sell for ${m}× SDE. What price would you offer, in $ thousands?`, answer: Math.round(sde * m), tol: 1, unit: '$K',
+          hint: 'SDE × multiple.', why: `$${sde}K × ${m} = $${Math.round(sde * m)}K.` }; } },
+      { gen: R => { const sde = R.rnd(35, 50) * 10, gm = R.rnd(7, 10) * 10;
+        return { type: 'number', prompt: `A plumbing company has $${sde}K of SDE. You’d hire a general manager for $${gm}K to do the owner’s job. What’s left for you each year before loan payments?`, answer: sde - gm, tol: 0, unit: '$K',
+          hint: 'SDE − the manager’s pay.', why: `$${sde}K − $${gm}K = $${sde - gm}K. SDE assumes the owner works; if you don’t, someone has to be paid to.` }; } },
+      { type: 'choice', prompt: 'The seller of a plumbing company says “SDE is $500K” but won’t show tax returns. What should you do?',
+        options: ['Make any offer depend on verifying the numbers', 'Pay 3× $500K before someone else does', 'Offer a bit less and trust him', 'Walk away from every plumbing company'], answer: 0,
+        hint: 'Every number in the price comes from SDE.', why: 'The price is a multiple of SDE, so unverified SDE means an unverified price. Due diligence comes before the check.' }
+    ]
+  };
+  window.SUBJECT.levels.forEach(l => { if (M[l.id]) l.more = M[l.id]; });
+})();

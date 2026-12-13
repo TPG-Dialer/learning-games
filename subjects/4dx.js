@@ -360,3 +360,127 @@ ${locked ? '<g transform="translate(64 30)"><rect x="4" y="12" width="24" height
     }
   ]
 };
+
+/* ---------- More puzzles: each level draws from its puzzles plus these, so replays and reviews rotate.
+   gen: R => puzzle builds fresh numbers every time. take: n shows n items from a bigger sort bank. ---------- */
+(function () {
+  const M = {
+    whirlwind: [
+      { gen: R => { const hrs = R.pick([120, 160, 200, 240]), pct = R.pick([10, 15, 20, 25]);
+        return { type: 'number', prompt: `A team works ${hrs} hours a week. They protect ${pct}% for the goal. How many hours a week does the goal get?`, answer: hrs * pct / 100, tol: 0, unit: '',
+          hint: 'Hours × percent ÷ 100.', why: `${hrs} × ${pct}% = ${hrs * pct / 100} hours. The other ${hrs - hrs * pct / 100} still go to the whirlwind; it never stops, it just can’t take everything.` }; } },
+      { type: 'sort', take: 5, prompt: 'A restaurant manager’s week. Whirlwind or goal work?', buckets: ['Whirlwind', 'Goal work'],
+        items: [['Covering a sick server’s shift', 0], ['Fixing the jammed dishwasher', 0], ['Answering supplier calls', 0], ['Handling a guest complaint', 0], ['Doing the weekly schedule', 0],
+          ['Training servers to suggest wine pairings', 1], ['Testing a new lunch menu to win office workers', 1], ['Tracking how many tables get a dessert offer', 1], ['Weekly 20-minute goal huddle', 1]],
+        hint: 'Does it keep today running, or move a big goal forward?', why: 'Whirlwind work is urgent and keeps the place running. Goal work is new and moves the goal, so it needs protected time or it never happens.' },
+      { type: 'choice', prompt: 'Marcus says, “We’ll work on the goal once things calm down.” What usually happens?',
+        options: ['Things never calm down, so the goal never starts', 'Things calm down in a month', 'The goal gets done faster later', 'The whirlwind shrinks on its own'], answer: 0,
+        hint: 'Does the whirlwind ever stop?', why: 'The whirlwind never calms down. Unless time is protected now, the urgent always beats the important.' },
+      { type: 'choice', prompt: 'Should Marcus try to eliminate the whirlwind?',
+        options: ['No: it keeps the hotel running; just protect a slice for the goal', 'Yes: cancel all daily tasks for a month', 'Yes: hire someone else to do all of it', 'No: ignore the goal instead'], answer: 0,
+        hint: 'Guests still need to check in.', why: 'The whirlwind is the day job: it must get done. 4DX protects a small slice of time, about a fifth of the week, for the goal.' }
+    ],
+    focus: [
+      { gen: R => { const units = R.pick([100, 120, 150]), need = R.pick([30, 40, 50]), n = Math.floor(units / need);
+        return { type: 'number', prompt: `A team has ${units} units of attention. A goal needs at least ${need} to really move. What’s the most goals they can chase and still give each enough?`, answer: n, tol: 0, unit: '',
+          hint: `${units} ÷ ${need}, rounded down.`, why: `${units} ÷ ${need} = ${(units / need).toFixed(1).replace('.0', '')}, so ${n}. Add one more and every goal gets too little. That’s why 4DX says one or two WIGs.` }; } },
+      { type: 'sort', take: 5, prompt: 'Nina’s WIG is faster ticket replies. WIG work or keep it in the whirlwind?', buckets: ['WIG work', 'Whirlwind'],
+        items: [['Reply templates for the top 10 questions', 0], ['Daily triage of the oldest tickets', 0], ['Tracking replies under 4 hours', 0], ['Coaching on first-reply speed', 0],
+          ['Updating the help center logo', 1], ['Monthly team lunch', 1], ['Renewing the software license', 1], ['Answering the CEO’s report request', 1], ['Redesigning the team’s slide template', 1]],
+        hint: 'Does it make replies faster?', why: 'Only work that moves ticket speed is WIG work. Everything else still gets done, just in the whirlwind, without the WIG’s protected time.' },
+      { type: 'choice', prompt: 'Which goal is most likely Nina’s true WIG?',
+        options: ['Cut average reply time from 3 days to 4 hours', 'Refresh the team’s email signature', 'Plan the holiday party', 'Rename the support inbox'], answer: 0,
+        hint: 'If you miss it, nothing else matters.', why: 'Customers are leaving because of slow replies. If that isn’t fixed, the rest doesn’t matter, so it’s the WIG.' },
+      { type: 'tap', prompt: 'Tap the team that will probably finish the most goals.',
+        pnl: { cols: [], rows: [['Team A: 9 goals at once', []], ['Team B: 6 goals at once', []], ['Team C: 1 WIG, everything else in the whirlwind', []], ['Team D: 4 goals, shifting weekly', []]] },
+        answer: 2, hint: 'Fewer goals, more wins.', why: 'One WIG gets real attention and actually gets done. Many goals at once each get a little attention and none get finished.' }
+    ],
+    xy: [
+      { gen: R => { const x = R.rnd(20, 60) * 100, wk = R.pick([10, 12, 20, 25]), step = R.rnd(2, 8) * 10, y = x + step * wk;
+        return { type: 'number', prompt: `Owen’s WIG: from ${x.toLocaleString('en-US')} to ${y.toLocaleString('en-US')} cups a week in ${wk} weeks, growing the same amount each week. How many more cups each week?`, answer: step, tol: 0, unit: '',
+          hint: '(Y − X) ÷ weeks.', why: `(${y.toLocaleString('en-US')} − ${x.toLocaleString('en-US')}) ÷ ${wk} = ${step} more cups each week.` }; } },
+      { type: 'sort', take: 5, prompt: 'Written as “from X to Y by When,” or not?', buckets: ['X to Y by When', 'Missing a piece'],
+        items: [['From 4,000 to 6,000 cups a week by June 30', 0], ['From 70% to 90% on-time by Sept 1', 0], ['From 12 to 20 catering orders a month by Dec 31', 0], ['From 3.9 to 4.5 stars by March 31', 0],
+          ['Sell more coffee', 1], ['Reach 6,000 cups a week', 1], ['Improve reviews by summer', 1], ['From 4,000 cups to a lot more', 1], ['Be the best café in town', 1]],
+        hint: 'Start, finish and a date.', why: 'A finished WIG has all three: where you are (X), where you’ll be (Y) and by When. Leave one out and you can’t tell if you won.' },
+      { type: 'choice', prompt: 'Owen’s team wants a WIG of 9,000 cups a week in 4 weeks, up from 4,000. What’s the problem?',
+        options: ['It isn’t believable, so the team won’t commit', 'It’s too easy', 'There’s no X', 'Nothing, aim high'], answer: 0,
+        hint: 'Hard but winnable.', why: 'A WIG should stretch but stay winnable. More than doubling in four weeks feels impossible, so people quietly give up.' },
+      { type: 'tap', prompt: 'Owen’s company WIG is 6,000 cups a week. Tap the team WIG that doesn’t help win that war.',
+        pnl: { cols: [], rows: [['Morning shift: 1,200 to 1,800 cups by June 30', []], ['Drive-thru: wait from 6 to 3 minutes by May 31', []], ['Office team: redo the logo by June 30', []], ['Catering: 10 to 25 orders a week by June 30', []]] },
+        answer: 2, hint: 'Does it sell more cups?', why: 'A new logo doesn’t move cups sold. The other team WIGs are battles that help win the company’s war.' }
+    ],
+    lead: [
+      { gen: R => { const rate = R.pick([3, 4, 5]), sale = R.pick([1000, 1500, 2000, 2500]), sales = R.rnd(20, 50), goal = sales * sale;
+        return { type: 'number', prompt: `1 in ${rate} demos becomes a sale, and a sale averages $${sale.toLocaleString('en-US')}. How many demos a month to reach $${goal.toLocaleString('en-US')} in sales?`, answer: sales * rate, tol: 0, unit: '',
+          hint: `Sales needed: $${goal.toLocaleString('en-US')} ÷ $${sale.toLocaleString('en-US')}. Then × ${rate}.`, why: `${sales} sales × ${rate} demos each = ${sales * rate} demos. Demos are the lead; sales are the lag.` }; } },
+      { type: 'sort', take: 5, prompt: 'Lead or lag?', buckets: ['Lead', 'Lag'],
+        items: [['Demos given each week', 0], ['Follow-up calls within 24 hours', 0], ['Proposals sent', 0], ['Past clients contacted', 0],
+          ['Monthly sales', 1], ['Quarterly profit', 1], ['New clients signed', 1], ['Market share', 1], ['Average deal size', 1]],
+        hint: 'Can the team do it this week?', why: 'Leads are actions the team controls that predict the result. Lags report the result after it happened.' },
+      { type: 'choice', prompt: 'Grace’s team hit every lead target for six weeks, but sales didn’t move. What does it tell her?',
+        options: ['The lead isn’t predictive; pick a better one', 'Track the lag harder', 'The team is lying', 'Keep going forever, it will work'], answer: 0,
+        hint: 'A good lead moves the lag.', why: 'If the lead moves and the lag doesn’t, the lead fails the predictive test. Swap it for one that actually drives sales.' },
+      { type: 'tap', prompt: 'Grace’s team ideas. Tap the best lead measure.',
+        pnl: { cols: [], rows: [['Hit $120K in sales', []], ['Two demos per rep per day', []], ['Be more positive', []], ['Get a bigger market', []]] },
+        answer: 1, hint: 'Predictive and in their control.', why: 'Two demos a day is something each rep controls and it drives sales. $120K is the lag; the others can’t be counted.' }
+    ],
+    leadcraft: [
+      { gen: R => { const add = R.pick([6, 8, 9, 12]), rate = R.pick([2, 3, 4]), v = Math.round(add / rate * 100) / 100;
+        return { type: 'number', prompt: `A dessert adds $${add} to a check. If 1 in ${rate} tables says yes when offered, how much does offering at every table add to the average check? Round to cents.`, answer: v, tol: 0.01, unit: '$',
+          hint: `$${add} ÷ ${rate}.`, why: `$${add} × 1/${rate} = $${v.toFixed(2)} per table. A small, repeatable behavior adds up over every check.` }; } },
+      { type: 'sort', take: 5, prompt: 'Tomás’s leads. Small outcome or leveraged behavior?', buckets: ['Small outcome', 'Leveraged behavior'],
+        items: [['Every table greeted within 60 seconds', 0], ['Wine pairing on 40% of tables', 0], ['Appetizer on half the tables', 0], ['No table waits over 10 minutes for food', 0],
+          ['Offer the dessert tray at every table', 1], ['Mention the daily special to every guest', 1], ['Suggest a wine with every main', 1], ['Bring the bread basket with a starter menu', 1]],
+        hint: 'A result the team chooses how to hit, or a specific action everyone does?', why: 'A small outcome is a weekly result the team picks how to reach. A leveraged behavior is one specific action everyone does.' },
+      { type: 'choice', prompt: 'Which is the weakest lead measure for raising the average check?',
+        options: ['Work harder this month', 'Offer dessert at every table', 'Suggest a wine pairing with every main', 'Mention the daily special to every guest'], answer: 0,
+        hint: 'Can you count it every week?', why: '“Work harder” can’t be tracked or predicted. The others are specific behaviors you can count each week.' },
+      { type: 'tap', prompt: 'Tomás’s list of leads. Tap the one that’s just the whirlwind, not something new.',
+        pnl: { cols: [], rows: [['Offer dessert at every table', []], ['Seat guests when they arrive', []], ['Suggest a wine pairing', []], ['Tell every table about the special', []]] },
+        answer: 1, hint: 'What does the team already do every night?', why: 'Seating guests is the day job. A lead should be something new that moves the WIG, not normal work.' }
+    ],
+    board: [
+      { gen: R => { const orders = R.pick([4000, 5000, 8000, 10000]), pct = R.pick([0.4, 0.5, 0.6, 0.8, 1.2, 1.5]), err = Math.round(orders * pct / 100);
+        return { type: 'number', prompt: `This week the warehouse picked ${orders.toLocaleString('en-US')} orders with ${err} errors. What’s the error rate in percent? (The target is 0.5%.)`, answer: pct, tol: 0.01, unit: '%',
+          hint: `${err} ÷ ${orders.toLocaleString('en-US')} × 100.`, why: `${err} ÷ ${orders.toLocaleString('en-US')} = ${pct}%. ${pct <= 0.5 ? 'Winning: at or under the target.' : 'Losing: above the 0.5% target.'}` }; } },
+      { type: 'sort', take: 5, prompt: 'Does it belong on a players’ scoreboard?', buckets: ['Belongs', 'Leave it off'],
+        items: [['The WIG: errors from 2% to 0.5% by May 31', 0], ['This week’s error rate vs target', 0], ['Lead: % of orders double-scanned', 0], ['A clear winning or losing signal', 0],
+          ['Every KPI in the company', 1], ['Last year’s budget', 1], ['20 charts of shipping data', 1], ['Small print only managers can read', 1], ['Numbers updated once a quarter', 1]],
+        hint: 'Can the team tell in five seconds if they’re winning?', why: 'A players’ scoreboard shows the WIG, the lead and the lag, and whether they’re winning, at a glance. The rest is a coach’s spreadsheet.' },
+      { type: 'choice', prompt: 'Where should Keisha’s scoreboard go?',
+        options: ['On the warehouse wall where the team sees it every shift', 'In a spreadsheet on her laptop', 'In the monthly email to executives', 'In a drawer until the review'], answer: 0,
+        hint: 'Who is it for?', why: 'A players’ scoreboard is for the team. It must be visible where they work, or it stops changing how they play.' },
+      { type: 'tap', prompt: 'Keisha’s new scoreboard. Tap the part that breaks the five-second rule.',
+        pnl: { cols: [], rows: [['Big number: this week’s error rate', []], ['Green or red: winning or losing', []], ['A 30-row table of every picker’s stats', []], ['Lead: % double-scanned vs 95% target', []]] },
+        answer: 2, hint: 'Which part takes more than five seconds to read?', why: 'A 30-row table can’t be read at a glance. The big number, color and lead line tell the team instantly if they’re winning.' }
+    ],
+    cadence: [
+      { gen: R => { const ppl = R.rnd(6, 15), c = R.pick([1, 2]), wk = R.pick([8, 10, 12]);
+        return { type: 'number', prompt: `Ravi has ${ppl} people, and each makes ${c} commitment${c > 1 ? 's' : ''} a week. Over a ${wk}-week season, how many commitments move the lead measures?`, answer: ppl * c * wk, tol: 0, unit: '',
+          hint: 'People × commitments × weeks.', why: `${ppl} × ${c} × ${wk} = ${ppl * c * wk} commitments. Small weekly promises add up to a season of progress.` }; } },
+      { type: 'sort', take: 5, prompt: 'Strong commitment or weak one?', buckets: ['Strong', 'Weak'],
+        items: [['Listen to 3 calls with Jon and coach him by Thursday', 0], ['Write the refund cheat sheet by Wednesday', 0], ['Shadow the top agent for an hour on Tuesday', 0], ['Test the new greeting on 20 calls', 0],
+          ['Try to do better', 1], ['Handle my calls this week', 1], ['Focus on quality', 1], ['Think about first-call resolution', 1]],
+        hint: 'Specific, done this week, moves a lead.', why: 'A strong commitment is specific, doable this week and moves a lead measure. “Try to do better” and normal duties don’t count.' },
+      { type: 'choice', prompt: 'How long should the weekly WIG session be?',
+        options: ['20 to 30 minutes', 'Two hours', 'Five minutes in the hallway', 'Whatever it takes to cover everything'], answer: 0,
+        hint: 'Short, same time, every week.', why: 'A WIG session is short and focused: account, review the scoreboard, plan. If it drags, the whirlwind has crept in.' },
+      { type: 'tap', prompt: 'Ravi’s WIG session agenda. Tap the item that belongs in a different meeting.',
+        pnl: { cols: [], rows: [['Report on last week’s commitments', []], ['Review the scoreboard', []], ['Debate next year’s budget', []], ['Make this week’s commitments', []]] },
+        answer: 2, hint: 'No whirlwind allowed.', why: 'The budget is whirlwind business. The WIG session covers only account, scoreboard and new commitments.' }
+    ],
+    season: [
+      { gen: R => { const x = R.rnd(70, 80) / 10, wk = 12, step = R.pick([0.05, 0.06, 0.07, 0.08, 0.1]), y = Math.round((x + step * wk) * 100) / 100;
+        return { type: 'number', prompt: `The guest score went from ${x.toFixed(1)} to ${y} in ${wk} weeks. How much did it rise per week on average? Round to 2 decimals.`, answer: step, tol: 0.006, unit: '',
+          hint: `(${y} − ${x.toFixed(1)}) ÷ ${wk}.`, why: `(${y} − ${x.toFixed(1)}) ÷ ${wk} = ${step.toFixed(2)} a week. Tiny weekly gains, tracked and pushed every week, win the season.` }; } },
+      { type: 'order', prompt: 'Put the four disciplines in order.',
+        items: ['Focus on the wildly important', 'Act on the lead measures', 'Keep a compelling scoreboard', 'Create a cadence of accountability'],
+        hint: 'Goal, levers, score, weekly rhythm.', why: '1: focus on one WIG. 2: act on the leads. 3: keep a players’ scoreboard. 4: meet weekly to hold each other accountable.' },
+      { type: 'choice', prompt: 'Week 7: a big conference floods the hotel and the team skips the WIG session. What should Marcus do?',
+        options: ['Hold a short WIG session anyway, even 15 minutes', 'Skip it until the conference ends', 'Cancel the WIG for the season', 'Hold one long meeting next month'], answer: 0,
+        hint: 'The whirlwind will always have a reason.', why: 'The weekly cadence is what keeps the WIG alive when the whirlwind spikes. A short session beats no session.' }
+    ]
+  };
+  window.SUBJECT.levels.forEach(l => { if (M[l.id]) l.more = M[l.id]; });
+})();

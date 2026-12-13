@@ -354,3 +354,127 @@ window.SUBJECT = {
     }
   ]
 };
+
+/* ---------- More puzzles: each level draws from its puzzles plus these, so replays and reviews rotate.
+   gen: R => puzzle builds fresh numbers every time. take: n shows n items from a bigger sort bank. ---------- */
+(function () {
+  const M = {
+    clear: [
+      { gen: R => { const w = R.rnd(6, 16), start = R.rnd(3, 12), step = R.pick([1, 2, 3]), goal = start + w * step;
+        return { type: 'number', prompt: `A client can do ${start} push-ups. Her goal is ${goal} in ${w} weeks, adding the same number every week. How many more push-ups each week?`, answer: step, tol: 0, unit: '',
+          hint: 'Gap to close ÷ weeks.', why: `${goal} − ${start} = ${goal - start} to add over ${w} weeks = ${step} a week. A big target becomes a small weekly step.` }; } },
+      { type: 'sort', take: 5, prompt: 'More drafts from Maya’s running group. Clear goal or vague wish?', buckets: ['Clear goal', 'Vague wish'],
+        items: [['Run 5 km in under 30 minutes by June 1', 0], ['Pay off the $4,000 card by September 30', 0], ['Publish 12 blog posts by March 31', 0], ['Lose 8 kg by July 15', 0], ['Land 3 new clients this quarter', 0],
+          ['Be more organized', 1], ['Spend less money', 1], ['Get serious about writing', 1], ['Be a better leader', 1], ['Travel more', 1]],
+        hint: 'Could you prove on a specific day that you hit it?', why: 'Clear goals have a number and a date, so you know when you’ve won. Vague wishes never finish, so they never feel urgent.' },
+      { type: 'choice', prompt: 'Maya’s coworker wants to “save more money.” Which rewrite is the best goal?',
+        options: ['Save $3,000 for an emergency fund by December 31', 'Save as much as I can', 'Stop wasting money', 'Be better with money this year'], answer: 0,
+        hint: 'Look for a number and a date.', why: 'Only the first has a number and a deadline. The others can’t be measured, so there’s no day you can say “done.”' },
+      { type: 'choice', prompt: 'Maya can run 10 km. Which target will push her hardest while still feeling possible?',
+        options: ['A half marathon in 12 weeks', 'A 10 km run next weekend', 'An ultramarathon next month', 'Whatever distance feels good'], answer: 0,
+        hint: 'Hard enough to stretch, not so hard she won’t start.', why: 'A half marathon in 12 weeks is a real stretch but believable. 10 km is too easy, an ultra next month feels impossible, and “whatever feels good” has no target.' }
+    ],
+    lead: [
+      { gen: R => { const rate = R.pick([4, 5, 8, 10]), val = R.pick([250, 400, 500, 1000]), sales = R.rnd(4, 10), goal = sales * val;
+        return { type: 'number', prompt: `Dev wants $${goal.toLocaleString('en-US')} a month. 1 in ${rate} calls becomes a sale worth $${val}. How many calls a month does he need?`, answer: sales * rate, tol: 0, unit: '',
+          hint: `Sales needed: $${goal.toLocaleString('en-US')} ÷ $${val}. Then times ${rate}.`, why: `$${goal.toLocaleString('en-US')} ÷ $${val} = ${sales} sales. ${sales} × ${rate} calls = ${sales * rate} calls. That’s the lead he controls every day.` }; } },
+      { type: 'sort', take: 5, prompt: 'Lead (an action you control) or lag (the result)?', buckets: ['Lead', 'Lag'],
+        items: [['Calls made each day', 0], ['Workouts done this week', 0], ['Pages written each morning', 0], ['Follow-up emails sent', 0], ['Healthy dinners cooked', 0],
+          ['Monthly revenue', 1], ['Weight on the scale', 1], ['Race time', 1], ['Books sold', 1], ['Clients signed', 1]],
+        hint: 'Can you simply decide to do it today?', why: 'Leads are actions you can choose to do today. Lags are results that show up later, after it’s too late to change them.' },
+      { type: 'choice', prompt: 'Dev’s friend wants to lose 10 kg. Which is the best lead measure to track every day?',
+        options: ['Minutes walked each day', 'Kilograms lost this month', 'Clothing size', 'How fit he feels'], answer: 0,
+        hint: 'Which one can he do today, no matter what the scale says?', why: 'Minutes walked is an action he controls today. Kilograms and clothing size are lags: they report the result after the fact.' },
+      { type: 'tap', prompt: 'Dev’s weekly plan. Tap the one that’s a lag, not a lead.',
+        pnl: { cols: [], rows: [['Make 50 calls', []], ['Send 10 proposals', []], ['Earn $5,000', []], ['Follow up with every lead in 24 hours', []]] },
+        answer: 2, hint: 'Which one can’t he just do?', why: '“Earn $5,000” is the result. The calls, proposals and follow-ups are actions he controls that drive it.' }
+    ],
+    chunks: [
+      { gen: R => { const wk = R.pick([10, 12, 16, 20, 24]), per = R.rnd(5, 30) * 100, total = wk * per;
+        return { type: 'number', prompt: `A ${total.toLocaleString('en-US')}-word book, written over ${wk} weeks. How many words a week?`, answer: per, tol: 0, unit: '',
+          hint: 'Total ÷ weeks.', why: `${total.toLocaleString('en-US')} ÷ ${wk} = ${per.toLocaleString('en-US')} words a week. That’s a number she can check every Friday.` }; } },
+      { gen: R => { const days = R.pick([4, 5, 6]), wk = R.pick([10, 12]), per = R.rnd(3, 12) * 50, total = per * days * wk;
+        return { type: 'number', prompt: `Priya writes ${days} days a week for ${wk} weeks and wants ${total.toLocaleString('en-US')} words. How many words per writing day?`, answer: per, tol: 0, unit: '',
+          hint: `Writing days: ${days} × ${wk}. Then total ÷ days.`, why: `${days} × ${wk} = ${days * wk} writing days. ${total.toLocaleString('en-US')} ÷ ${days * wk} = ${per} words a day.` }; } },
+      { type: 'tap', prompt: 'Priya’s 12-week milestones. Tap the one she can actually check off.',
+        pnl: { cols: [], rows: [['Make good progress on the book', []], ['Finish chapters 1–5 (15,000 words) by March 31', []], ['Get into a writing groove', []], ['Work on the middle part', []]] },
+        answer: 1, hint: 'A milestone needs a finish line and a date.', why: 'Only “chapters 1–5 by March 31” has a clear finish line and a date, so she’ll know if she’s on track.' },
+      { type: 'choice', prompt: 'Why do 12-week chunks beat one-year plans?',
+        options: ['The deadline is close enough to feel urgent today', 'You can do less total work', 'A year is too short for big goals', 'Plans don’t matter if you’re motivated'], answer: 0,
+        hint: 'How urgent does December feel in January?', why: 'With a year, there’s always “next month.” Twelve weeks puts the deadline close enough that today matters.' }
+    ],
+    woop: [
+      { type: 'sort', take: 5, prompt: 'Is each obstacle inside Jamal (useful to plan for) or outside his control?', buckets: ['Inside him', 'Outside'],
+        items: [['Scrolling his phone instead of studying', 0], ['Feeling too tired after work', 0], ['Doubting he’s smart enough', 0], ['Saying yes to every invite', 0], ['Putting off the hard chapters', 0],
+          ['The exam date changes', 1], ['A power cut', 1], ['His boss adds a project', 1], ['The test center is far away', 1]],
+        hint: 'WOOP looks for the obstacle in you.', why: 'WOOP plans for inner obstacles, the habits and feelings most likely to stop you, because those are the ones you can plan a response to.' },
+      { type: 'choice', prompt: 'Jamal’s obstacle: “I get home tired and turn on the TV.” Which is the best WOOP plan?',
+        options: ['If I get home tired, then I study 20 minutes before the TV goes on', 'Try harder to want it', 'Get rid of the TV forever', 'Study when I feel like it'], answer: 0,
+        hint: 'A plan has an if and a then.', why: 'An if-then plan names the exact moment (home tired) and the exact action (20 minutes first). “Try harder” isn’t a plan.' },
+      { type: 'order', prompt: 'Put this client’s WOOP in order: she wants to run a 10K.',
+        items: ['Wish: run a 10K by October', 'Outcome: feel strong and proud crossing the line', 'Obstacle: I hit snooze on cold mornings', 'Plan: if the alarm rings, then I put my feet on the floor and my shoes on'],
+        hint: 'W-O-O-P.', why: 'Wish, Outcome, Obstacle, Plan. Picture the result, then the wall, then exactly how you’ll get over it.' },
+      { type: 'tap', prompt: 'Tap the strongest “why” for Jamal’s certification.',
+        pnl: { cols: [], rows: [['My boss said I should', []], ['Everyone at work has one', []], ['It’ll let me lead projects and earn $10K more for my family', []], ['It looks good on paper', []]] },
+        answer: 2, hint: 'Which reason is his own and vivid?', why: 'A strong why is your own and specific. Leading projects and $10K more for his family will still pull him when he’s tired.' }
+    ],
+    systems: [
+      { gen: R => { const per = R.pick([3, 4, 5]), wk = R.pick([8, 10, 12]), planned = per * wk, done = R.rnd(Math.ceil(planned * 0.55), planned), pct = Math.round(done / planned * 100);
+        return { type: 'number', prompt: `Lena planned ${per} workouts a week for ${wk} weeks and did ${done}. What percent did she hit? Round to a whole number.`, answer: pct, tol: 0.6, unit: '%',
+          hint: `Planned: ${per} × ${wk} = ${planned}. Then done ÷ planned × 100.`, why: `${done} ÷ ${planned} = ${pct}%. ${pct >= 80 ? 'A strong system.' : 'Time to tweak the system, not to quit.'}` }; } },
+      { type: 'sort', take: 5, prompt: 'Lena wants to eat healthier. Does each setup make it easier or harder?', buckets: ['Easier', 'Harder'],
+        items: [['Chopped veggies at eye level in the fridge', 0], ['Lunch packed the night before', 0], ['Fruit bowl on the counter', 0], ['Water bottle on her desk', 0],
+          ['Chips in the pantry', 1], ['Food delivery app on her home screen', 1], ['Skipping the grocery list', 1], ['Candy jar at work', 1]],
+        hint: 'Is the healthy choice the easy one?', why: 'Make the good choice the easy, visible one and the bad choice take effort. Environment beats willpower.' },
+      { type: 'choice', prompt: 'Lena wants to start meditating. What’s the best first step?',
+        options: ['Two minutes after her morning coffee, every day', 'An hour every evening', 'Whenever she feels stressed', 'A weekend retreat next year'], answer: 0,
+        hint: 'Tiny and tied to a cue.', why: 'Two minutes tied to coffee is small enough to never skip and has a clear cue. She can grow it once the habit sticks.' },
+      { type: 'tap', prompt: 'Tap the strongest if-then plan.',
+        pnl: { cols: [], rows: [['I’ll read more', []], ['If I get into bed, then I read 5 pages before my phone', []], ['Read when I have time', []], ['If I feel like it, I’ll read', []]] },
+        answer: 1, hint: 'A clear cue and a specific action.', why: 'Getting into bed is a cue that happens every night, and 5 pages is specific. “If I feel like it” leaves it to willpower.' }
+    ],
+    focus: [
+      { gen: R => { const hrs = R.pick([8, 10, 12, 15]), goals = R.pick([4, 5, 6]), per = Math.round(hrs / goals * 10) / 10;
+        return { type: 'number', prompt: `Sam has ${hrs} free hours a week and ${goals} goals. If he splits time evenly, how many hours does each goal get? Round to 1 decimal.`, answer: per, tol: 0.06, unit: '',
+          hint: 'Hours ÷ goals.', why: `${hrs} ÷ ${goals} = ${per} hours each. Spread that thin, nothing really moves. Cut to one or two goals.` }; } },
+      { type: 'sort', take: 5, prompt: 'Sam’s goal this season: run a half marathon by May. Focus now, or the “not now” list?', buckets: ['Focus now', 'Not now'],
+        items: [['Three runs a week', 0], ['A long run every Saturday', 0], ['Bed by 10:30 on weeknights', 0], ['Stretching after runs', 0],
+          ['Learning guitar', 1], ['Starting a podcast', 1], ['Renovating the kitchen', 1], ['A new language app', 1], ['Training for a triathlon too', 1]],
+        hint: 'Does it move the half marathon?', why: 'Only the actions that drive the race get the hours now. The rest go on the “not now” list: later, not never.' },
+      { type: 'choice', prompt: 'Sam has 7 goals. How should he pick his one or two?',
+        options: ['Ask which one, if achieved, would make the biggest difference', 'Pick the easiest ones', 'Do all seven a little each day', 'Let his boss decide'], answer: 0,
+        hint: 'Impact, not ease.', why: 'Choose the goal that changes the most. The easy ones feel good but don’t move his life.' },
+      { type: 'tap', prompt: 'Sam’s to-do list this week. Tap the one that most moves his promotion goal.',
+        pnl: { cols: [], rows: [['Reorganize his inbox folders', []], ['Lead the client presentation his boss asked about', []], ['Reply to every Slack message right away', []], ['Clean his desk', []]] },
+        answer: 1, hint: 'Which task would his boss notice in a promotion review?', why: 'Leading the client presentation is the high-impact task. The rest is busy work that feels productive.' }
+    ],
+    review: [
+      { gen: R => { const goal = R.pick([3600, 4800, 6000, 7200]), months = 12, done = R.rnd(4, 8), have = R.rnd(Math.round(goal * done / 12 * 0.6 / 10), Math.round(goal * done / 12 / 10)) * 10, left = months - done, per = Math.round((goal - have) / left);
+        return { type: 'number', prompt: `Ana needs $${goal.toLocaleString('en-US')} in ${months} months. After ${done} months she has $${have.toLocaleString('en-US')}. How much per month for the last ${left}? Round to the nearest dollar.`, answer: per, tol: 1, unit: '$',
+          hint: `Still needed: $${goal.toLocaleString('en-US')} − $${have.toLocaleString('en-US')}. Then ÷ ${left}.`, why: `$${(goal - have).toLocaleString('en-US')} ÷ ${left} = $${per} a month. The weekly review turns a slip into a new number instead of a quit.` }; } },
+      { type: 'sort', take: 5, prompt: 'Ana’s friends shared their trackers. Good scoreboard or bad?', buckets: ['Good', 'Bad'],
+        items: [['A jar with $ marked toward the goal', 0], ['Xs on a wall calendar for each workout', 0], ['A chart on the fridge: target line vs actual', 0], ['One number on a sticky note by the mirror', 0],
+          ['A 40-tab spreadsheet', 1], ['A bank app she checks once a quarter', 1], ['Notes in her head', 1], ['A report with no target on it', 1]],
+        hint: 'Can she tell in five seconds if she’s winning?', why: 'A good scoreboard is simple, visible and shows the target, so she knows in five seconds if she’s winning.' },
+      { type: 'choice', prompt: 'Ana skipped her workout Monday. What does “never miss twice” say about Tuesday?',
+        options: ['Do Tuesday’s, even a short one', 'Skip the week and restart Monday', 'Do two workouts Tuesday to make up', 'Quit, the streak is broken'], answer: 0,
+        hint: 'One miss is an accident.', why: 'One miss is an accident; two is the start of a new habit. Even a short workout Tuesday keeps the habit alive.' },
+      { type: 'order', prompt: 'Ana’s monthly review found a slip. Put her response in order.',
+        items: ['Check the scoreboard', 'Spot the gap: $300 behind', 'Find what got in the way: eating out', 'Change the plan: cook on Sundays', 'Write next month’s target'],
+        hint: 'See it, explain it, fix it.', why: 'Look at the numbers, find the gap, find the cause, change the plan and set the next target. That’s how a slip becomes a correction.' }
+    ],
+    sprint: [
+      { gen: R => { const now = R.rnd(2, 6) * 5, m = R.pick([3, 4]), step = R.rnd(4, 10) * 5, goal = now + step * m;
+        return { type: 'number', prompt: `Rosie gets ${now} online orders a month. To reach ${goal} in ${m} months, growing by the same amount each month, how many more orders each month?`, answer: step, tol: 0, unit: '',
+          hint: 'Gap ÷ months.', why: `${goal} − ${now} = ${goal - now}. ÷ ${m} months = ${step} more each month.` }; } },
+      { type: 'choice', prompt: 'Week 5: Rosie’s online orders are behind. Her lead measure (emails sent) is on target. What next?',
+        options: ['Test a different lead: the emails may not be the right lever', 'Send fewer emails', 'Lower the goal right away', 'Wait and see for another month'], answer: 0,
+        hint: 'She did the lead, but the lag didn’t move.', why: 'If the lead is done and the lag doesn’t move, the lead isn’t predictive. Test a better one at the weekly review.' },
+      { type: 'sort', take: 5, prompt: 'Which lesson does each move use?', buckets: ['Focus', 'Systems & habits'],
+        items: [['Pausing the catering idea until after the sprint', 0], ['One goal: 100 online orders a month', 0], ['Saying no to a market stall this season', 0],
+          ['If it’s Monday 9 am, then she photographs new bakes', 1], ['Order form link printed on every box', 1], ['Email template saved and ready', 1], ['Two-minute post after coffee', 1]],
+        hint: 'Cutting things vs making things automatic.', why: 'Focus is saying no to good ideas for now. Systems and habits make the right action automatic and easy.' }
+    ]
+  };
+  window.SUBJECT.levels.forEach(l => { if (M[l.id]) l.more = M[l.id]; });
+})();

@@ -116,7 +116,10 @@ const GEN = {
     c => { const mi = rnd(2, 3) * 10, cost = RailSim.tripCost(null, mi), rev = cost - 1;
       return { kind: 'choice', q: `A ${mi}-mile hop earns ${$(rev)} a trip. Each trip costs $2K crew + ${$(K.FUEL * mi)} fuel = ${$(cost)}. What happens if you add a second train?`,
         opts: ['You lose money faster', 'Profit doubles', 'Nothing, trains are paid for'], ans: 0, hint: `Compare ${$(rev)} earned with ${$(cost)} spent per trip.`,
-        why: `Each trip earns ${$(rev)} but costs ${$(cost)}, so it loses $1K. More trips just mean more losing trips.` }; }
+        why: `Each trip earns ${$(rev)} but costs ${$(cost)}, so it loses $1K. More trips just mean more losing trips.` }; },
+    c => { const mi = rnd(4, 10) * 10, trips = rnd(5, 12), cars = 4, rev = trips * cars * mi / 10, cost = trips * RailSim.tripCost(null, mi), ans = r1(rev - cost);
+      return { kind: 'num', q: `A train makes <b>${trips} full trips</b> on a <b>${mi}-mile</b> line this quarter, 4 carloads each (each pays ${$(mi / 10)}). Each trip costs $2K crew + ${$(mi / 10)} fuel. What’s the line’s <b>contribution</b>?`, ans, unit: '$K', tol: 0.5,
+        hint: `Revenue: ${trips} × 4 × ${$(mi / 10)}. Costs: ${trips} × ${$(RailSim.tripCost(null, mi))}.`, why: `Revenue ${$(rev)} − trip costs ${$(cost)} = <b>${$(ans)}</b>. That’s what the line adds before fixed costs.` }; }
   ],
   fixed: [
     c => { const p = c.p, fixed = r1(p.upkeep + p.overhead); const l = c.lines.reduce((a, x) => (x.trips && x.contrib / x.trips > (a.contrib / Math.max(1, a.trips))) ? x : a, c.lines[0]);
@@ -128,7 +131,10 @@ const GEN = {
     c => { const oh = rnd(5, 8) * 10;
       return { kind: 'choice', q: `Head office costs ${$(oh)} a quarter. Contribution was ${$(oh - 20)}. What’s the best move?`,
         opts: ['Add contribution: longer lines or fuller trains', 'Cut the number of trips to save fuel', 'Nothing, overhead is fixed so it doesn’t matter'], ans: 0, hint: 'You’re $20K short of breakeven.',
-        why: `Overhead won’t shrink by running less. You need more contribution, ${$(20)} more just to break even.` }; }
+        why: `Overhead won’t shrink by running less. You need more contribution, ${$(20)} more just to break even.` }; },
+    c => { const contrib = rnd(10, 25) * 10, fixed = rnd(6, 14) * 10, ans = contrib - fixed;
+      return { kind: 'num', q: `Contribution this quarter is <b>${$(contrib)}</b>. Fixed costs (upkeep, maintenance, head office) are <b>${$(fixed)}</b>. What’s cash profit (EBITDA)?`, ans, unit: '$K', tol: 0.5,
+        hint: 'Contribution − fixed costs.', why: `${$(contrib)} − ${$(fixed)} = <b>${$(ans)}</b>. ${ans < 0 ? 'Below zero: the trains don’t yet earn enough to carry the fixed bills.' : 'Every extra trip from here adds straight to it.'}` }; }
   ],
   capex: [
     c => { const opt = pick([['Hauler train', 150, 10], ['Express train', 300, 10], ['Big Hauler train', 250, 10], ['stretch of track', rnd(12, 24) * 10, K.TRACK_LIFE]]); const ans = r1(opt[1] / opt[2]);
@@ -139,7 +145,10 @@ const GEN = {
         opts: ['You bought trains or track', 'The P&L has a mistake', 'Customers paid late'], ans: 0, hint: 'What spends cash but isn’t an expense yet?',
         why: `Buying ${spent / K.TRAIN_COST} trains (${$(spent)}) is capital spending. It leaves cash now but only reaches the P&L as depreciation over 10 quarters.` }; },
     c => ({ kind: 'choice', q: 'Which line on the P&L is a <b>non-cash</b> cost?', opts: shuffle(['Depreciation', 'Fuel & crew', 'Head office overhead']), ansText: 'Depreciation',
-      hint: 'Which cost was already paid when you bought the train?', why: 'Depreciation spreads what you already paid for trains and track. No cash leaves this quarter, which is why EBITDA adds it back.' })
+      hint: 'Which cost was already paid when you bought the train?', why: 'Depreciation spreads what you already paid for trains and track. No cash leaves this quarter, which is why EBITDA adds it back.' }),
+    c => { const cost = pick([150, 250, 300]), q = rnd(2, 8), dep = cost / 10, ans = r1(cost - dep * q);
+      return { kind: 'num', q: `You bought a <b>${$(cost)}</b> train that depreciates over 10 quarters. After <b>${q} quarters</b>, what is it still worth on the books?`, ans, unit: '$K', tol: 0.5,
+        hint: `Depreciation each quarter: ${$(cost)} ÷ 10. Subtract ${q} of them.`, why: `${$(cost)} − ${q} × ${$(dep)} = <b>${$(ans)}</b>. Book value falls a slice each quarter while the train keeps running.` }; }
   ],
   debt: [
     c => { const p = c.p; const e = p.ebit > 20 ? p.ebit : rnd(6, 12) * 10, i = p.interest > 0 && p.ebit > 20 ? p.interest : rnd(8, 18); const ans = r1(e / i);
@@ -149,7 +158,10 @@ const GEN = {
       return { kind: 'num', q: `You owe the bank <b>${$(d)}</b> at <b>${r}% a quarter</b>. What’s this quarter’s interest?`, ans, unit: '$K', tol: 0.5,
         hint: 'Debt × rate.', why: `${$(d)} × ${r}% = <b>${$(ans)}</b>.` }; },
     c => ({ kind: 'choice', q: 'The bank raised its rate. Which P&L number does it change?', opts: shuffle(['Net profit only', 'Operating profit', 'Contribution']), ansText: 'Net profit only',
-      hint: 'Interest sits below operating profit.', why: 'Interest is a <b>financing</b> cost, below operating profit. The trains run exactly the same; only net profit falls.' })
+      hint: 'Interest sits below operating profit.', why: 'Interest is a <b>financing</b> cost, below operating profit. The trains run exactly the same; only net profit falls.' }),
+    c => { const e = rnd(4, 12) * 10, i = rnd(1, 4) * 5, t = 0, ans = e - i;
+      return { kind: 'num', q: `Operating profit is <b>${$(e)}</b> and interest on your loan is <b>${$(i)}</b>. What’s net profit (no taxes in this game)?`, ans, unit: '$K', tol: 0.5,
+        hint: 'Operating profit − interest.', why: `${$(e)} − ${$(i)} = <b>${$(ans)}</b>. The loan doesn’t change how the trains run, only what’s left at the bottom.` }; }
   ],
   cut: [
     c => { let cc = c; if (!c.lines.some(l => l.profit < 0) || c.lines.length < 2) cc = fakeCtx(); const worst = cc.lines.reduce((a, l) => l.profit < a.profit ? l : a);
@@ -160,7 +172,10 @@ const GEN = {
     c => { const w = rnd(10, 18) * 10;
       return { kind: 'choice', q: `Closing a line wrote off <b>${$(w)}</b> of track this quarter, and net profit dipped. Next quarter, net profit will most likely…`,
         opts: ['Rise: the write-off was one-time', 'Fall again by the same amount', 'Stay low for 20 quarters'], ans: 0, hint: 'Will you close the same line twice?',
-        why: 'A write-off is a <b>one-time item</b>. Buyers add it back when judging what a business really earns.' }; }
+        why: 'A write-off is a <b>one-time item</b>. Buyers add it back when judging what a business really earns.' }; },
+    c => { const rev = rnd(6, 14) * 10, trip = rnd(3, 6) * 10, up = rnd(1, 3) * 10, dep = rnd(1, 3) * 10, ans = rev - trip - up - dep;
+      return { kind: 'num', q: `One line earned <b>${$(rev)}</b>. Its trip costs were <b>${$(trip)}</b>, upkeep <b>${$(up)}</b> and depreciation <b>${$(dep)}</b>. ${ans < 0 ? 'How much did the line <b>lose</b>' : 'How much did the line <b>make</b>'} on its own costs?`, ans: Math.abs(ans), unit: '$K', tol: 0.5,
+        hint: 'Revenue − trips − upkeep − depreciation.', why: `${$(rev)} − ${$(trip)} − ${$(up)} − ${$(dep)} = <b>${$(ans)}</b>. ${ans < 0 ? 'It loses money: a candidate to close.' : 'It pays its own way, so keep it.'}` }; }
   ],
   roi: [
     c => { const add = pick([20, 25, 30, 40, 50]), ans = rnd(3, 8), cost = add * ans;
@@ -172,7 +187,10 @@ const GEN = {
         why: `A returns ${r1(A[1] / A[0] * 100)}% a quarter, B returns ${r1(B[1] / B[0] * 100)}%. Smaller profit, but far less money tied up.` }; },
     c => { const p = c.p; const inv = p.invested > 0 && p.ebit > 0 ? p.invested : rnd(8, 14) * 100, e = p.invested > 0 && p.ebit > 0 ? p.ebit : rnd(6, 14) * 10; const ans = r1(e / inv * 100);
       return { kind: 'num', q: `You’ve invested <b>${$(inv)}</b> in track and trains, and operating profit was <b>${$(e)}</b> this quarter. Return on investment, as a %?`, ans, unit: '%', tol: 0.3,
-        hint: 'Operating profit ÷ invested × 100.', why: `${$(e)} ÷ ${$(inv)} = <b>${ans}%</b> a quarter.` }; }
+        hint: 'Operating profit ÷ invested × 100.', why: `${$(e)} ÷ ${$(inv)} = <b>${ans}%</b> a quarter.` }; },
+    c => { const inv = rnd(4, 12) * 100, pct = rnd(3, 12), e = inv * pct / 100;
+      return { kind: 'num', q: `A railroad has <b>${$(inv)}</b> invested and earns <b>${$(e)}</b> operating profit a quarter. What’s its return on investment, as a %?`, ans: pct, unit: '%', tol: 0.3,
+        hint: 'Operating profit ÷ invested × 100.', why: `${$(e)} ÷ ${$(inv)} = <b>${pct}%</b> a quarter.` }; }
   ],
   value: [
     c => { const p = c.p; const e = p.ebitda > 30 ? p.ebitda : rnd(8, 16) * 10, d = p.ebitda > 30 ? p.debt : rnd(2, 6) * 100; const ans = r1(e * 16 - d);
@@ -181,22 +199,34 @@ const GEN = {
     c => ({ kind: 'choice', q: 'Buyers pay quarterly EBITDA × 16. Which adds the most to your sale price?', opts: shuffle(['Raise EBITDA by $20K a quarter', 'Pay down $100K of debt from cash', 'Buy a $150K train that sits idle']), ansText: 'Raise EBITDA by $20K a quarter',
       hint: '$20K a quarter is $80K a year, times 4.', why: '$20K × 16 = <b>$320K</b> more value. Paying down debt only moves $100K from cash to equity, and an idle train adds nothing.' }),
     c => ({ kind: 'choice', q: 'A buyer looks at a quarter with a big one-time track write-off. How should it affect the price?', opts: shuffle(['Add it back: it won’t repeat', 'Lower the price for good', 'Ignore EBITDA, use net profit']), ansText: 'Add it back: it won’t repeat',
-      hint: 'Will the write-off happen every quarter?', why: 'One-time items are added back so the price reflects what the railroad <b>normally</b> earns, just like add-backs in Deal Desk.' })
+      hint: 'Will the write-off happen every quarter?', why: 'One-time items are added back so the price reflects what the railroad <b>normally</b> earns, just like add-backs in Deal Desk.' }),
+    c => { const e = rnd(5, 15) * 10, add = rnd(1, 4) * 5;
+      return { kind: 'num', q: `Buyers pay quarterly EBITDA × 16. If you raise quarterly EBITDA by <b>${$(add)}</b>, how much more is the railroad worth?`, ans: add * 16, unit: '$K', tol: 0.5,
+        hint: `${$(add)} × 16.`, why: `${$(add)} × 16 = <b>${$(add * 16)}</b>. Each extra dollar of quarterly cash profit is worth 16 dollars at sale.` }; }
   ]
 };
 function fix(q) {
   if (q.kind === 'choice') { const right = q.opts[q.ansText ? q.opts.indexOf(q.ansText) : q.ans]; q.opts = shuffle(q.opts); q.ans = q.opts.indexOf(right); }
   return q;
 }
+/* Least recently asked question kind first, remembered across visits, so quarters and reviews rotate. */
+const SEEN_KEY = 'gf:rail:seen';
+let seen = {}; try { seen = JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch (e) {}
+function freshGen(id, skip) {
+  const ks = shuffle(GEN[id].map((f, i) => i)).filter(i => !(skip || []).includes(i)).sort((a, b) => (seen[id + a] || 0) - (seen[id + b] || 0));
+  const i = ks[0]; seen.t = (seen.t || 0) + 1; seen[id + i] = seen.t;
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
+  return i;
+}
 function makeQ(levelId, g, p) {
   const c = ctxFrom(g, p);
-  const q = pick(GEN[levelId])(c);
+  const q = GEN[levelId][freshGen(levelId)](c);
   fix(q); q.concept = levelId; return q;
 }
 function boardQs(levelIdx, g, p) {
-  const id = LEVELS[levelIdx].id, gens = shuffle(GEN[id].map((f, i) => i)), c = ctxFrom(g, p);
-  const qs = [GEN[id][gens[0]](c), GEN[id][gens[1]](c)];
-  qs.push(levelIdx > 0 ? pick(GEN[LEVELS[rnd(0, levelIdx - 1)].id])(c) : GEN[id][gens[2]](c));
+  const id = LEVELS[levelIdx].id, c = ctxFrom(g, p), a = freshGen(id), b = freshGen(id, [a]);
+  const qs = [GEN[id][a](c), GEN[id][b](c)];
+  if (levelIdx > 0) { const pid = LEVELS[rnd(0, levelIdx - 1)].id; qs.push(GEN[pid][freshGen(pid)](c)); } else qs.push(GEN[id][freshGen(id, [a, b])](c));
   qs.forEach(fix);
   return qs;
 }

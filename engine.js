@@ -247,9 +247,41 @@ ${l.concept.body.map(p => `<p>${esc(p)}</p>`).join('')}
 }
 
 /* ---------- play ---------- */
+/* Variety: a level draws its puzzles from l.puzzles plus l.more (extra puzzles), least recently seen first,
+   so replays and reviews rotate instead of repeating. A puzzle may be { gen: R => puzzle } to get fresh
+   numbers every time, and a sort or order puzzle with take: n shows n items picked from a bigger bank. */
+const hashS = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+const R = { rnd: (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick, shuffle, money, kfmt, range };
+const big = p => !!(p.keep || ['quest', 'haggle'].includes(p.type) || PZ(p.type));
+const poolOf = l => l.puzzles.map((p, i) => ({ p, i, x: 0 })).concat((l.more || []).map((p, i) => ({ p, i: 100 + i, x: 1 })))
+  .map(o => Object.assign(o, { k: l.id + ':' + (o.p.key || (o.p.gen ? 'g' + o.i : hashS((o.p.type || '') + o.p.prompt))) }));
+const seenAt = k => (st.seen || {})[k] || 0;
+const freshest = a => shuffle(a).sort((u, v) => seenAt(u.k) - seenAt(v.k) || u.x - v.x);
+function real(p) {
+  if (p.gen) p = Object.assign({ hint: '', why: '' }, p.gen(R));
+  if (p.take && p.items && p.items.length > p.take) {
+    if (p.type === 'sort') {
+      const by = p.buckets.map((b, j) => shuffle(p.items.filter(it => it[1] === j)));
+      let got = by.map(a => a[0]).filter(Boolean); const rest = shuffle(by.flatMap(a => a.slice(1)));
+      got = got.concat(rest.slice(0, Math.max(0, p.take - got.length)));
+      p = Object.assign({}, p, { items: shuffle(got) });
+    } else if (p.type === 'order') {
+      const keep = shuffle(range(p.items.length)).slice(0, p.take).sort((a, b) => a - b);
+      p = Object.assign({}, p, { items: keep.map(j => p.items[j]) });
+    }
+  }
+  return p;
+}
+function drawLevel(l) {
+  const pool = poolOf(l), slots = pool.filter(o => !o.x), want = slots.filter(o => !big(o.p)).length;
+  const first = !pool.some(o => seenAt(o.k));   // first play: the level as written, in order
+  const picks = first ? slots.filter(o => !big(o.p))
+    : shuffle(freshest(pool.filter(o => !big(o.p))).slice(0, want + 2)).slice(0, want);
+  return slots.map(o => big(o.p) ? o : picks.shift()).map(o => ({ lid: l.id, p: real(o.p), k: o.k }));
+}
 function startLevel(id) {
   const l = L(id);
-  ses = { kind: 'level', id, list: l.puzzles.map(p => ({ lid: id, p })), i: 0, res: [], mood: null };
+  ses = { kind: 'level', id, list: drawLevel(l), i: 0, res: [], mood: null };
   lv(id).tries++;
   setup(); renderPlay(true);
 }
@@ -258,15 +290,16 @@ function startReview(practice) {
   if (!ids.length) return renderHome();
   const n = Math.min(3, Math.max(2, ids.length)), used = {}, list = [];
   for (let k = 0; k < n; k++) {
-    const id = ids[k % ids.length], ps = L(id).puzzles, pool = range(ps.length).filter(j => !used[id + j]);
+    const id = ids[k % ids.length], pool = freshest(poolOf(L(id)).filter(o => !used[o.k] && !big(o.p)));
     if (!pool.length) continue;
-    const j = pick(pool); used[id + j] = 1; list.push({ lid: id, p: ps[j] });
+    const o = pool[0]; used[o.k] = 1; list.push({ lid: id, p: real(o.p), k: o.k });
   }
   ses = { kind: practice ? 'practice' : 'review', list, i: 0, res: [] };
   setup(); renderPlay(true);
 }
 function setup() {
-  const { p } = ses.list[ses.i];
+  const { p, k } = ses.list[ses.i];
+  if (k) { st.seen = st.seen || {}; st.tick = (st.tick || 0) + 1; st.seen[k] = st.tick; }
   ses.ans = p.type === 'sort' ? {} : p.type === 'number' ? '' : p.type === 'order' ? [] : null;
   ses.hint = false; ses.done = false; ses.extra = ''; ses.moved = false; ses.cx = null; ses.plugLine = null;
   ses.line = pick(LINES.talk);

@@ -392,3 +392,146 @@ window.SUBJECT = {
     }
   ]
 };
+
+/* ---------- More puzzles: each level draws from its puzzles plus these, so replays and reviews rotate.
+   gen: R => puzzle builds fresh numbers every time. take: n shows n items from a bigger sort bank. ---------- */
+(function () {
+  const M = {
+    fatal: [
+      { gen: R => { const pay = R.rnd(40, 70) * 1000, h = R.pick([40, 45, 50]), pay2 = pay + R.rnd(0, 10) * 1000, h2 = R.pick([65, 70, 75, 80]), a = pay / (h * 50), b = pay2 / (h2 * 50), drop = Math.round((a - b) * 100) / 100;
+        return { type: 'number', prompt: `As an employee a baker made $${pay.toLocaleString('en-US')} working ${h} hours a week. Owning her shop, she takes home $${pay2.toLocaleString('en-US')} working ${h2} hours. Both 50 weeks a year. How much less does she earn per hour now? Round to cents.`, answer: drop, tol: 0.06, unit: '$',
+          hint: 'Pay ÷ (hours × 50) for each job, then subtract.', why: `Before: $${pay.toLocaleString('en-US')} ÷ ${h * 50} hours = $${a.toFixed(2)}. Now: $${pay2.toLocaleString('en-US')} ÷ ${h2 * 50} = $${b.toFixed(2)}. She earns $${drop.toFixed(2)} less an hour. The business became her toughest boss.` }; } },
+      { type: 'sort', take: 5, prompt: 'Another week for Tony. Is each job plumbing work or business work?', buckets: ['Plumbing work', 'Business work'],
+        items: [['Fixing a burst pipe', 0], ['Installing a water heater', 0], ['Clearing a blocked drain', 0], ['Replacing a toilet', 0],
+          ['Pricing next year’s services', 1], ['Hiring an apprentice', 1], ['Chasing unpaid invoices', 1], ['Planning marketing', 1], ['Writing a quote template', 1]],
+        hint: 'Is he using a wrench or running the company?', why: 'The craft is only part of the job. Owning the shop adds a second job: pricing, hiring, cash and marketing. That’s the fatal assumption’s blind spot.' },
+      { type: 'choice', prompt: 'A great hairdresser says, “I know hair, so I can run a salon.” What does Gerber call that?',
+        options: ['The fatal assumption', 'The entrepreneurial seizure', 'The franchise prototype', 'Good business sense'], answer: 0,
+        hint: 'Knowing the work vs knowing the business.', why: 'The fatal assumption is believing that knowing the technical work means knowing how to run a business that does that work.' },
+      { type: 'tap', prompt: 'Tap the moment of Tony’s entrepreneurial seizure.',
+        pnl: { cols: [], rows: [['Tony learns plumbing from his uncle', []], ['“Why am I making my boss rich? I’ll do this myself!”', []], ['Tony buys a second van', []], ['Tony works until 10 pm on invoices', []]] },
+        answer: 1, hint: 'The sudden urge to go out on his own.', why: 'The entrepreneurial seizure is the moment the technician, fed up with the boss, decides to start their own business.' }
+    ],
+    roles: [
+      { gen: R => { const tech = R.rnd(30, 50), mgr = R.rnd(6, 15), ent = R.rnd(2, 8), tot = tech + mgr + ent, pct = Math.round(tech / tot * 100);
+        return { type: 'number', prompt: `A caterer works ${tot} hours a week: ${tech} cooking, ${mgr} on admin and ${ent} planning. What percent of her week is Technician work? Round to a whole number.`, answer: pct, tol: 0.6, unit: '%',
+          hint: 'Cooking hours ÷ total hours × 100.', why: `${tech} ÷ ${tot} = ${pct}%. Most owners live in the Technician; the future gets what’s left.` }; } },
+      { type: 'sort', take: 5, prompt: 'Who’s talking: Entrepreneur, Manager or Technician?', buckets: ['Entrepreneur', 'Manager', 'Technician'],
+        items: [['“What if we opened a second location?”', 0], ['“Where will we be in five years?”', 0], ['“Let’s try a mobile grooming van.”', 0],
+          ['“Who left the supplies unordered again?”', 1], ['“We need a checklist for closing up.”', 1], ['“Let’s balance the books every Friday.”', 1],
+          ['“Just let me groom the dog.”', 2], ['“I’ll do it myself, it’s faster.”', 2], ['“Stop planning, there’s work to do.”', 2]],
+        hint: 'Future, order, or the work right now?', why: 'The Entrepreneur lives in the future, the Manager wants order, and the Technician wants to do the work right now.' },
+      { type: 'choice', prompt: 'Jess decides to grow. Which role should get more of her time first?',
+        options: ['Entrepreneur and Manager: plan it and build the systems', 'Technician: groom even more dogs', 'None, growth happens by itself', 'Only the Technician, she’s best at it'], answer: 0,
+        hint: 'Who designs the future and keeps it orderly?', why: 'Growth needs a vision (Entrepreneur) and order (Manager). More grooming alone just makes Jess more tired.' },
+      { type: 'tap', prompt: 'Tap the line only the Manager would say.',
+        pnl: { cols: [], rows: [['“Imagine ten shops across the state.”', []], ['“Every booking goes in the calendar the same way.”', []], ['“I just want to groom.”', []], ['“Let’s try something totally new.”', []]] },
+        answer: 1, hint: 'The Manager wants order and routine.', why: 'The Manager wants order: the same process every time. Dreams of ten shops are the Entrepreneur; “just let me groom” is the Technician.' }
+    ],
+    stages: [
+      { gen: R => { const w = R.rnd(20, 50) * 100, a = R.rnd(2, 10) * 100, wk = R.pick([2, 4, 6]);
+        return { type: 'number', prompt: `With the owner there, a café makes $${w.toLocaleString('en-US')} profit a week. Without her, $${a.toLocaleString('en-US')}. She takes ${wk} weeks off. How much profit does that cost?`, answer: (w - a) * wk, tol: 0, unit: '$',
+          hint: '(With − without) × weeks.', why: `$${(w - a).toLocaleString('en-US')} a week × ${wk} = $${((w - a) * wk).toLocaleString('en-US')}. In infancy the owner is the business, so the owner can never leave.` }; } },
+      { type: 'sort', take: 5, prompt: 'Which stage is each business in?', buckets: ['Infancy', 'Adolescence', 'Maturity'],
+        items: [['Owner does every job, alone', 0], ['Closes when the owner is sick', 0], ['Customers only ask for the owner', 0],
+          ['First hires, but the owner redoes their work', 1], ['Grew fast, now chaos every day', 1], ['Owner handed off the books and never checked', 1],
+          ['Runs the same with or without the owner', 2], ['Built from a picture of the finished business', 2], ['Every job has a written system', 2]],
+        hint: 'Owner is the business? Owner overwhelmed? Business runs itself?', why: 'Infancy: the owner is the business. Adolescence: help arrives without systems. Maturity: it was designed to run without the owner.' },
+      { type: 'choice', prompt: 'Marco’s café grew too fast and he’s overwhelmed. What do many owners do, and Gerber warns against?',
+        options: ['Shrink back to a size they can do alone', 'Write systems for every job', 'Hire a manager and train them', 'Picture the finished business'], answer: 0,
+        hint: 'The comfort zone.', why: 'Many owners retreat to a size they can handle alone. It feels safe, but it’s back to infancy: the owner still can’t leave.' },
+      { type: 'tap', prompt: 'Tap the café that is already in maturity.',
+        pnl: { cols: [], rows: [['Café A: the owner bakes, serves and closes every day', []], ['Café B: three staff, but the owner redoes their orders', []], ['Café C: runs the same with the owner away, every task written down', []], ['Café D: grew fast and changes its menu daily', []]] },
+        answer: 2, hint: 'Which runs without the owner?', why: 'Maturity means the business was designed to work without the owner doing everything. Café C is the only one that does.' }
+    ],
+    proto: [
+      { gen: R => { const now = R.pick([60, 65, 70]), target = R.pick([35, 40, 45]), per = R.pick([2, 3, 4, 5]), n = Math.ceil((now - target) / per);
+        return { type: 'number', prompt: `Lena works ${now} hours a week. Each written system frees ${per} hours. How many systems to get down to ${target} hours or fewer?`, answer: n, tol: 0, unit: '',
+          hint: `Hours to free: ${now} − ${target}. ÷ ${per}, rounded up.`, why: `${now - target} hours ÷ ${per} = ${((now - target) / per).toFixed(1).replace('.0', '')}, so ${n} systems. Each system is a piece of the prototype.` }; } },
+      { type: 'sort', take: 5, prompt: 'Does it fit the franchise prototype?', buckets: ['Fits', 'Breaks it'],
+        items: [['Same welcome script for every client', 0], ['Written steps for every service', 0], ['Uniform look: colors, aprons, décor', 0], ['A new stylist can follow the manual on day one', 0], ['Every client gets a follow-up text', 0],
+          ['Only Lena knows how to do color', 1], ['Each stylist greets clients their own way', 1], ['Prices depend on Lena’s mood', 1], ['Supplies ordered when someone remembers', 1]],
+        hint: 'Could it be copied 5,000 times?', why: 'A prototype is written down, predictable and run by people with the lowest skill needed. Anything that lives only in Lena’s head breaks it.' },
+      { type: 'choice', prompt: 'What does “work ON the business, not IN it” mean for Lena?',
+        options: ['Spend time designing how the salon works, not just cutting hair', 'Work from home more', 'Cut more hair to earn more', 'Let staff do whatever they like'], answer: 0,
+        hint: 'The salon is her product.', why: 'Working ON it means designing the systems, look and experience. Working IN it is doing the haircuts.' },
+      { type: 'tap', prompt: 'Lena’s salon. Tap the one thing a franchise buyer would worry about most.',
+        pnl: { cols: [], rows: [['Every room looks the same', []], ['Clients come for Lena’s secret color technique', []], ['A checklist opens and closes the salon', []], ['Prices are printed on a board', []]] },
+        answer: 1, hint: 'What couldn’t be copied?', why: 'A secret only Lena knows can’t be copied or run by others. The prototype needs every result to come from a written system.' }
+    ],
+    systems: [
+      { gen: R => { const a = R.rnd(15, 40), up = R.pick([10, 20, 25, 50]), b = Math.round(a * (1 + up / 100));
+        if ((b - a) / a * 100 !== up) return { type: 'number', prompt: `Old script: 20 of 100 callers book. New script: 30 of 100. By what percent did bookings rise?`, answer: 50, tol: 0.5, unit: '%', hint: '(New − old) ÷ old.', why: '(30 − 20) ÷ 20 = 50% more bookings.' };
+        return { type: 'number', prompt: `Ray tests a new quote email. Old version: ${a} of 100 customers say yes. New version: ${b} of 100. By what percent did yeses rise?`, answer: up, tol: 0.5, unit: '%',
+          hint: '(New − old) ÷ old × 100.', why: `(${b} − ${a}) ÷ ${a} = ${up}% more yeses. That’s quantifying: now Ray knows the new way is better.` }; } },
+      { type: 'order', take: 4, prompt: 'Ray builds a system for greeting customers. Put the steps in order.',
+        items: ['Try a new greeting at the counter', 'Count how many customers book a repair', 'Compare with the old greeting', 'Make the winner the standard script', 'Write it into the operations manual', 'Train every new hire on it'],
+        hint: 'Innovate, quantify, orchestrate.', why: 'Innovate (try it), quantify (measure it), orchestrate (make it the standard and write it down so everyone does it the same way).' },
+      { type: 'sort', take: 5, prompt: 'Innovate, quantify or orchestrate?', buckets: ['Innovate', 'Quantify', 'Orchestrate'],
+        items: [['Try texting customers when the car is ready', 0], ['Test a new waiting-room layout', 0], ['Count comebacks per 100 brake jobs', 1], ['Track how many quotes turn into jobs', 1], ['Time each oil change', 1],
+          ['Add the winning checklist to the manual', 2], ['Train every mechanic on the new steps', 2], ['Make the text message standard for every job', 2]],
+        hint: 'Try it, measure it, make it the standard.', why: 'Innovate means trying a better way, quantify means measuring it, and orchestrate means making the winner how it’s always done.' },
+      { type: 'choice', prompt: 'A customer complains their car wasn’t washed after service, as promised. What’s the systems response?',
+        options: ['Add “wash car” to the service checklist and check it', 'Fire whoever forgot', 'Ray washes every car himself', 'Stop promising washes'], answer: 0,
+        hint: 'Fix the system, not the person.', why: 'A mistake is a sign the system is missing a step. Put it in the checklist so it happens every time, whoever does the job.' }
+    ],
+    aim: [
+      { gen: R => { const m = R.pick([10, 15, 20, 25]), rev = R.rnd(6, 20) * 100000, profit = rev * m / 100;
+        return { type: 'number', prompt: `Nina wants $${profit.toLocaleString('en-US')} a year in profit. Her business keeps ${m}% of revenue as profit. How much revenue does she need?`, answer: rev, tol: 1, unit: '$',
+          hint: 'Profit ÷ margin.', why: `$${profit.toLocaleString('en-US')} ÷ ${m}% = $${rev.toLocaleString('en-US')}. The strategic objective turns the life she wants into numbers.` }; } },
+      { type: 'sort', take: 5, prompt: 'Primary aim (your life) or strategic objective (the business)?', buckets: ['Primary aim', 'Strategic objective'],
+        items: [['Be home for dinner every night', 0], ['Coach my kid’s soccer team', 0], ['Travel 6 weeks a year', 0], ['Be known for treating people fairly', 0],
+          ['$2M revenue, 15% profit by 2030', 1], ['Serve homeowners within 20 miles', 1], ['Every job finished on the quoted day', 1], ['8 crews, each with a lead', 1], ['90% of clients rebook each year', 1]],
+        hint: 'About Nina’s life, or about the business?', why: 'The primary aim is the life you want. The strategic objective is the measurable business that delivers it.' },
+      { type: 'choice', prompt: 'A franchise offer would double Nina’s revenue but means she travels 3 weeks a month. Her primary aim is to be home with her kids. What should she do?',
+        options: ['Say no: it moves the business away from her life', 'Say yes: more revenue is always better', 'Say yes and decide later', 'Change her primary aim'], answer: 0,
+        hint: 'The business serves the life.', why: 'Every opportunity gets one test: does it move toward the aim? Traveling 3 weeks a month breaks the life the business is meant to serve.' },
+      { type: 'tap', prompt: 'Tap the best strategic objective.',
+        pnl: { cols: [], rows: [['Be the best landscaper around', []], ['Grow a lot and be happy', []], ['$1.5M revenue, 15% profit, 6 crews, homeowners within 20 miles, by 2029', []], ['Have more clients than last year', []]] },
+        answer: 2, hint: 'Measurable and dated.', why: 'A strategic objective is measurable: how big, by when, which customers. Only the third gives her something to build toward.' }
+    ],
+    org: [
+      { gen: R => { const boxes = R.rnd(6, 10), now = R.rnd(4, boxes - 1), every = R.pick([2, 3, 4, 6]), months = (now - 1) * every;
+        return { type: 'number', prompt: `Omar’s name is in ${now} of the ${boxes} boxes on his org chart. He’ll replace himself in one box every ${every} months. How many months until only the CEO box has his name?`, answer: months, tol: 0, unit: '',
+          hint: `Boxes to hand off: ${now} − 1 (he keeps CEO). Then × ${every}.`, why: `${now - 1} boxes × ${every} months = ${months} months. One box at a time, each with a position contract.` }; } },
+      { type: 'sort', take: 5, prompt: 'Which box on the org chart owns each task?', buckets: ['Sales', 'Operations', 'Finance'],
+        items: [['Following up on quotes', 0], ['Calling past clients for new jobs', 0], ['Running the website ads', 0],
+          ['Scheduling the crews', 1], ['Inspecting finished jobs', 1], ['Ordering cleaning supplies', 1],
+          ['Sending invoices', 2], ['Paying suppliers', 2], ['Tracking monthly profit', 2]],
+        hint: 'Winning customers, doing the work, or the money?', why: 'Every task belongs to a position, not a person. Sales wins customers, Operations does the work, and Finance handles the money.' },
+      { type: 'choice', prompt: 'What goes in a position contract?',
+        options: ['The results the position owns and the standards it’s judged by', 'The person’s life story', 'A list of everything they did last week', 'Their salary only'], answer: 0,
+        hint: 'What does the box have to deliver?', why: 'A position contract says what the box is accountable for and how its work is judged, so anyone who fills it knows the job.' },
+      { type: 'tap', prompt: 'Omar’s chart. Tap the box that’s set up around a person, not a position.',
+        pnl: { cols: [], rows: [['Operations Manager: crews on time, jobs pass inspection', []], ['Sales: 20 new clients a month', []], ['“Whatever Kim is good at”', []], ['Finance: books closed by the 5th', []]] },
+        answer: 2, hint: 'Which box has no results attached?', why: '“Whatever Kim is good at” is a personality. When Kim leaves, nobody knows what the box did. The others name results.' }
+    ],
+    market: [
+      { gen: R => { const seen = R.pick([1000, 2000, 4000]), a = R.rnd(10, 30), b = a + R.rnd(5, 25), run = seen * R.pick([3, 5, 10]), more = (b - a) * run / seen;
+        return { type: 'number', prompt: `Ad A: ${seen.toLocaleString('en-US')} people see it and ${a} come in. Ad B costs the same: ${seen.toLocaleString('en-US')} see it and ${b} come in. If Pia runs Ad B to ${run.toLocaleString('en-US')} people, how many more come in than with Ad A?`, answer: more, tol: 0, unit: '',
+          hint: `Difference per ${seen.toLocaleString('en-US')}: ${b - a}. Then scale up.`, why: `${b - a} more per ${seen.toLocaleString('en-US')} people × ${run / seen} = ${more} more customers. Testing turns a hunch into a number.` }; } },
+      { type: 'sort', take: 5, prompt: 'Demographic (who they are) or psychographic (why they buy)?', buckets: ['Demographic', 'Psychographic'],
+        items: [['Age 35–50', 0], ['Lives within 10 miles', 0], ['Household income $90K+', 0], ['Has two kids', 0],
+          ['Wants to feel young and free again', 1], ['Afraid of traffic on busy roads', 1], ['Wants weekend adventures with family', 1], ['Proud of a healthy lifestyle', 1]],
+        hint: 'Facts about them, or feelings driving them?', why: 'Demographics describe who the customer is. Psychographics describe why they buy: their hopes, fears and feelings.' },
+      { type: 'choice', prompt: 'Pia’s central customer is a parent who wants family adventures. Which shop sign speaks to them?',
+        options: ['“Weekend rides your kids will remember”', '“Lowest prices on gears”', '“Bikes since 1998”', '“New aluminum frames in stock”'], answer: 0,
+        hint: 'Feelings first.', why: 'People buy on feeling and then find reasons. Memories with their kids is the feeling this customer wants.' },
+      { type: 'tap', prompt: 'Pia tested four window signs. Tap the one she should make standard.',
+        pnl: { chart: true, unit: '', cols: ['Customers'], rows: [['Sign A', [12], 'sub'], ['Sign B', [31], 'sub'], ['Sign C', [9], 'sub'], ['Sign D', [18], 'sub']], note: 'Customers who came in per 1,000 who walked by' },
+        answer: 1, hint: 'Pick by the numbers, not by taste.', why: 'Sign B brought in the most people, 31 per 1,000. Quantify, then orchestrate the winner.' }
+    ],
+    turnkey: [
+      { gen: R => { const vans = R.rnd(3, 8), per = R.rnd(15, 25) * 10000, m = R.pick([10, 12, 15]), p = vans * per * m / 100;
+        return { type: 'number', prompt: `Tony’s objective: ${vans} vans, each bringing in $${per.toLocaleString('en-US')} a year, at a ${m}% profit margin. What’s the yearly profit?`, answer: p, tol: 1, unit: '$',
+          hint: 'Vans × revenue per van × margin.', why: `${vans} × $${per.toLocaleString('en-US')} = $${(vans * per).toLocaleString('en-US')} revenue. × ${m}% = $${p.toLocaleString('en-US')} profit.` }; } },
+      { type: 'order', prompt: 'Put Tony’s turnaround in order.',
+        items: ['Write his primary aim', 'Set a measurable strategic objective', 'Draw the org chart of the finished business', 'Write systems into an operations manual', 'Replace himself one box at a time'],
+        hint: 'Life first, then the business picture, then the build.', why: 'Start with the life (aim), picture the business (objective), design positions, write systems, then hand off one box at a time.' },
+      { type: 'choice', prompt: 'A new plumber joins Tony and does great work on day one without Tony watching. What made that possible?',
+        options: ['Written systems and a clear position contract', 'Luck in hiring', 'Tony working longer hours', 'A higher salary'], answer: 0,
+        hint: 'What lets anyone do the job the same way?', why: 'Systems and position contracts let ordinary people get great results. That’s the franchise prototype working.' }
+    ]
+  };
+  window.SUBJECT.levels.forEach(l => { if (M[l.id]) l.more = M[l.id]; });
+})();
