@@ -15,5 +15,11 @@
   const app = document.getElementById('app');
   if (app) new MutationObserver(fix).observe(app, { childList: true });
   fix(); window.addEventListener('load', fix);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    /* when a new version of the app takes over right after opening, reload once so it shows now */
+    const had = !!navigator.serviceWorker.controller, t0 = Date.now();
+    let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done && Date.now() - t0 < 15000) { done = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 })();

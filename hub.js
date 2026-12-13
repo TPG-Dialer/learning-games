@@ -41,5 +41,11 @@
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; btn.hidden = false; });
   btn.onclick = async () => { if (!ev) return; ev.prompt(); await ev.userChoice; ev = null; btn.hidden = true; };
   window.addEventListener('appinstalled', () => { btn.hidden = true; });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    /* when a new version of the app takes over right after opening, reload once so it shows now */
+    const had = !!navigator.serviceWorker.controller, t0 = Date.now();
+    let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done && Date.now() - t0 < 600000) { done = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 })();
