@@ -230,5 +230,69 @@ function boardQs(levelIdx, g, p) {
   qs.forEach(fix);
   return qs;
 }
+
+/* "Explain it more" (deep.js): a longer explanation per level, whole numbers, formula with numbers filled in. */
+const DEEP = {
+  revenue: { t: 'Revenue: what customers pay you', s: [
+    { h: 'In plain English', p: ['Revenue is the money customers pay you for moving their cargo. On a P&L it’s the first line, the **top line**. Every cost comes out of it further down.', 'In Cargo Line, a customer pays by the **carload**, and longer trips pay more.'] },
+    { h: 'One trip, step by step', p: ['A Hauler carries **4 carloads**. Each carload pays **$1K for every 10 miles**.', 'On a 70-mile line:'],
+      ex: { rows: [['Pay per carload', '70 ÷ 10 = $7K', ''], ['Carloads on the train', '4', 'in'], ['Revenue for one trip', '4 × $7K = $28K', 'tot']] } },
+    { h: 'A whole quarter', p: ['A quarter is **90 days**. A Hauler goes 5 miles a day and spends 3 days loading.'],
+      ex: { rows: [['Days driving', '70 ÷ 5 = 14', 'in'], ['+ loading days', '3', 'in'], ['= Days per trip', '17', 'sub'], ['Trips per quarter', '90 ÷ 17 = 5 (round down)', 'sub'], ['Revenue per quarter', '5 × $28K = $140K', 'tot']] },
+      after: ['Revenue = **carloads delivered × pay per carload**. Every delivery pop-up on the map adds to this line.'] },
+    { h: 'Common mistakes', li: ['Forgetting the 3 loading days, which makes you think you get more trips than you do.', 'Rounding trips up. 90 ÷ 17 = 5.3, but a 6th trip wouldn’t finish, so it’s 5.', 'Counting a loan or your starting cash as revenue. Only paying customers count.'] }
+  ] },
+  contrib: { t: 'Contribution: what each trip leaves you', s: [
+    { h: 'In plain English', p: ['Revenue isn’t what you keep. Each trip also burns fuel and pays a crew. What’s left after those trip costs is the **contribution**: the money each trip contributes toward your other bills.'] },
+    { h: 'Long haul vs short hop', p: ['Trip cost on a Hauler = **$2K crew + $1K fuel per 10 miles**. Compare two full trips:'],
+      ex: { cols: ['', '20-mile hop → 80-mile haul'], rows: [['Revenue (4 carloads)', '4 × $2K = $8K → 4 × $8K = $32K', 'sub'], ['− Crew', '$2K → $2K', 'in'], ['− Fuel', '$2K → $8K', 'in'], ['= Contribution', '$4K → $22K', 'tot']] },
+      after: ['The crew costs the same $2K whether the trip is short or long. On a short hop that fixed $2K eats a big share of a small fare. On a long haul it barely matters. That’s why long lines win.'] },
+    { h: 'The half-empty trap', p: ['A town only ships so many carloads a quarter. If your train runs more trips than there is cargo, it leaves half empty, but still pays the full crew and fuel.', 'Example on a 60-mile line: full train $24K revenue − $8K costs = $16K. With only 1 carload: $6K − $8K = **−$2K**. The trip loses money.'],
+      note: 'A second train only helps if the towns on that line ship enough cargo to fill both.' }
+  ] },
+  fixed: { t: 'Fixed costs and breakeven', s: [
+    { h: 'In plain English', p: ['Some bills arrive every quarter even if no train moves: track upkeep, train maintenance, and head office. These are **fixed costs**. Trip costs (fuel, crew) are **variable**: they only happen when a train runs.'] },
+    { h: 'Worked example', ex: { rows: [['Contribution from all trips', '$150K', 'sub'], ['− Track upkeep (60 miles × $1K per 10)', '$6K', 'in'], ['− Train maintenance (4 Haulers × $6K)', '$24K', 'in'], ['− Head office', '$60K', 'in'], ['= Cash profit (EBITDA)', '$60K', 'tot']] },
+      p: ['Fixed costs: $6K + $24K + $60K = $90K. EBITDA = $150K − $90K = $60K.'] },
+    { h: 'Breakeven', p: ['**Breakeven** is the contribution you need just to cover fixed costs. Here it’s $90K. Below that you lose money; every $1K of contribution above it is $1K of profit.', 'If each full trip contributes $16K, you need $90K ÷ $16K = 5.6, so **6 good trips** a quarter just to break even.'] },
+    { h: 'Why it matters', p: ['Every train you add brings its own $6K of maintenance whether it’s busy or not. A train that only makes $5K of contribution a quarter actually loses $1K. Add trains only where there’s cargo to fill them.'] }
+  ] },
+  capex: { t: 'Capex and depreciation', s: [
+    { h: 'In plain English', p: ['Buying a train is a big purchase that you use for years. That purchase is called **capex** (capital expense). If the P&L counted the whole $150K in the quarter you bought it, that quarter would look terrible and every later quarter would look too good.', 'So the P&L spreads the cost over the train’s life. Each quarter’s slice is **depreciation**.'] },
+    { h: 'Worked example', ex: { rows: [['Hauler price', '$150K', ''], ['Life', '10 quarters', 'in'], ['Depreciation per quarter', '$150K ÷ 10 = $15K', 'sub'], ['60 miles of track ($2K a mile)', '$120K', ''], ['Life', '20 quarters', 'in'], ['Depreciation per quarter', '$120K ÷ 20 = $6K', 'sub']] },
+      after: ['With that train and track: **operating profit = EBITDA − $15K − $6K**.'] },
+    { h: 'Cash vs profit', p: ['These two move differently, and that confuses everyone at first:'],
+      li: ['**Cash:** drops by the full $150K the day you buy the train.', '**Profit:** only feels $15K of it each quarter, for 10 quarters.', 'After 10 quarters the train is fully depreciated: no more depreciation, so profit looks higher, but the train is old.'] },
+    { h: 'Payback', p: ['If the train adds $30K of operating profit a quarter, it pays back its $150K in $150K ÷ $30K = **5 quarters**.'] }
+  ] },
+  debt: { t: 'Debt and interest', s: [
+    { h: 'In plain English', p: ['A loan lets you buy trains before you have the cash. The bank charges **interest** for it every quarter, until you pay the loan back.', 'Interest sits **below** operating profit on the P&L because it’s about how you paid for the railroad, not about how well the trains run.'] },
+    { h: 'Worked example', ex: { rows: [['Operating profit', '$80K', 'sub'], ['Loan', '$300K', 'in'], ['Interest at 3% a quarter', '$300K × 0.03 = $9K', 'in'], ['= Net profit', '$80K − $9K = $71K', 'tot']] } },
+    { h: 'When borrowing is worth it', p: ['Borrow $150K for a Hauler at 3%: interest is $4.5K a quarter. If the train adds $20K of operating profit, you keep $15.5K. **Good loan.**', 'If the train only adds $3K of profit, you lose $1.5K a quarter. **Bad loan.**'],
+      note: 'Rates can change. When the bank doubles the rate to 6%, the same $300K loan costs $18K a quarter. Paying debt down is then like earning 6% guaranteed.' },
+    { h: 'Paying a loan back', p: ['Paying back the loan itself (the $300K) is **not** a cost on the P&L. It reduces your cash and your debt, but only the interest is an expense.'] }
+  ] },
+  cut: { t: 'Line profit and one-time items', s: [
+    { h: 'In plain English', p: ['A railroad can be losing money overall while some lines are great and others are bleeding. **Line profit** shows each line on its own: what it brings in minus the costs it causes.'] },
+    { h: 'Worked example', ex: { cols: ['', 'Line A → Line B'], rows: [['Revenue', '$120K → $30K', 'sub'], ['− Trip costs', '$40K → $24K', 'in'], ['− Track upkeep', '$8K → $4K', 'in'], ['− Train maintenance', '$6K → $6K', 'in'], ['− Depreciation', '$19K → $17K', 'in'], ['= Line profit', '$47K → −$21K', 'tot']] },
+      after: ['Close Line B and the whole railroad earns $21K more every quarter.'] },
+    { h: 'The one-time hit', p: ['When you close a line, the track you haven’t finished depreciating gets **written off** at once. Say $40K of track is left on the books: this quarter shows a $40K loss.', 'It looks scary, but it happens **once**. From next quarter you’re $21K better off, every quarter. Buyers know to look past one-time items to the normal quarter.'] },
+    { h: 'Careful', p: ['Head office ($70K) doesn’t go away when you close a line. Only cut a line if its own revenue doesn’t cover its own costs.'] }
+  ] },
+  roi: { t: 'Return on investment', s: [
+    { h: 'In plain English', p: ['Profit alone doesn’t tell you if you used your money well. $90K of profit is great on $500K invested and poor on $3,000K. **Return on investment (ROI)** compares the two.'] },
+    { h: 'Worked example', ex: { rows: [['Operating profit this quarter', '$90K', 'sub'], ['Money invested (trains + track)', '$1,000K', 'in'], ['Return', '$90K ÷ $1,000K = 9%', 'tot']] },
+      after: ['9% a quarter is about 36% a year, a very good return.'] },
+    { h: 'Comparing two choices', p: ['You have $300K. Option 1: two Haulers on a busy line, adding $45K a quarter. Option 2: one Express ($300K) on the same line, adding $30K a quarter.', 'Option 1: $45K ÷ $300K = **15%**, payback $300K ÷ $45K = about **7 quarters**.', 'Option 2: $30K ÷ $300K = **10%**, payback **10 quarters**.', 'Pick the choice with the higher return, not the one with the bigger profit number.'] },
+    { h: 'Common mistakes', li: ['Dividing by revenue instead of money invested.', 'Forgetting the track. It’s part of what you invested.', 'Buying a fast train for a short line: lots of money in, little extra profit out.'] }
+  ] },
+  value: { t: 'Valuation: what the railroad is worth', s: [
+    { h: 'In plain English', p: ['A buyer pays for the cash profit the railroad will keep making. Here the buyer pays **4 years of EBITDA**. A year has 4 quarters, so the price is **quarterly EBITDA × 16**.', 'Any debt is paid off from the price. What’s left is yours.'] },
+    { h: 'Worked example', ex: { rows: [['Quarterly EBITDA', '$250K', 'sub'], ['× 16 (4 years)', '$4,000K', 'sub'], ['− Debt paid off', '$300K', 'in'], ['= Your payout', '$3,700K', 'tot']] } },
+    { h: 'Why each $1K matters', p: ['Every extra $1K of quarterly EBITDA adds **$16K** to the price. Cutting a line that loses $10K a quarter raises your payout by $160K. Every $1K of debt you pay down adds $1K.', 'A loan that funds a train adding $20K a quarter of EBITDA adds $320K of value. That’s why buyers borrow to grow.'] },
+    { h: 'Shocks', p: ['When fuel jumps, short lines suffer most, because fuel is a bigger share of what they earn. When a town booms, lines into it can carry more cargo, so a second train may suddenly pay off.'] }
+  ] }
+};
+LEVELS.forEach(l => { if (DEEP[l.id]) { l.deep = DEEP[l.id].s; l.deepTitle = DEEP[l.id].t; } });
 window.RAIL = { LEVELS, GEN, makeQ, boardQs, fmt: $ };
 })();
