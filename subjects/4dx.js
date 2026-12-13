@@ -1,6 +1,6 @@
 /* Subject content file: "The 4 Disciplines of Execution" (Scoreboard).
    Same shape as subjects/goals.js. Uses S.words, S.cast 'coach', S.drawArt (scoreboard art),
-   chart tables with { unit, pre, note } and the 'quest' puzzle type.
+   chart tables with { unit, pre, note }, and the real-time 'whirl' plug-in puzzle from whirl.js (load it before engine.js).
    Ideas from the book The 4 Disciplines of Execution (McChesney, Covey, Huling), taught in our own words:
    the whirlwind, Discipline 1 focus on the wildly important (WIG, from X to Y by when, battles that win the war),
    Discipline 2 act on lead measures (predictive + influenceable), Discipline 3 keep a compelling scoreboard,
@@ -82,7 +82,13 @@ ${locked ? '<g transform="translate(64 30)"><rect x="4" y="12" width="24" height
         { type: 'choice', prompt: 'What’s the real point of the 4 Disciplines?',
           options: ['Get a few big goals done while the whirlwind keeps running', 'Get rid of the whirlwind for good', 'Get everyone to work longer hours', 'Write a better strategy document'], answer: 0,
           hint: 'The hotel still has to check in guests tomorrow.',
-          why: 'The whirlwind is the business, so it isn’t going away. The disciplines are about executing on a goal in the middle of it.' }
+          why: 'The whirlwind is the business, so it isn’t going away. The disciplines are about executing on a goal in the middle of it.' },
+        { type: 'whirl', prompt: 'Live round! 8 weeks, about 40 seconds. Urgent tasks pour in. Tap people to move them to the lead measure, but don’t let the queue overflow. Get the guest score to 8.1.',
+          weeks: 8, rates: [1.6, 2.0, 2.4, 1.4, 2.8, 2.0, 1.6, 2.2], start: 7.8, target: 8.1, lift: 0.05,
+          lagName: 'Guest score', leadName: 'Guests greeted',
+          open: 'Here comes Monday. Who’s on what?', winLine: 'Guest score up and the lobby still ran. We protected the time!', loseLine: 'Ugh. The whirlwind got us again.',
+          hint: 'Keep one or two people on the lead measure, and pull them back to the whirlwind when the queue gets close to full.',
+          why: 'If everyone fights fires, the goal never moves. If too many leave the whirlwind, guests walk out. Protecting one or two people, about a fifth of the team’s time, is the balance.' }
       ]
     },
     {
@@ -337,33 +343,12 @@ ${locked ? '<g transform="translate(64 30)"><rect x="4" y="12" width="24" height
           pnl: { cols: [], rows: [['Big number: guest score this week vs 8.5 target', []], ['Green/red: % of guests greeted by name', []], ['A 12-tab spreadsheet of every review', []], ['Weeks left in the season', []]] },
           answer: 2, hint: 'Which one would nobody read at a glance?',
           why: 'A 12-tab spreadsheet is a coach’s tool. The players’ board needs the score, the lead and the time left, readable in five seconds.' },
-        { type: 'quest', prompt: 'The season is on. At each moment, coach Marcus. Reach 80 momentum to win the championship.',
-          meter: 'Momentum', target: 80, good: 15, open: 'Okay coach, week 1. The team is ready!',
-          winLine: 'Guest score 8.7! The team rang the bell at the front desk.', loseLine: 'We got close, but the whirlwind wore us down.',
-          steps: [
-            { when: 'Week 1', event: 'The owner asks Marcus to also take on a cost-cutting project and a lobby redesign “as WIGs.”',
-              options: [{ t: 'Keep them in the whirlwind; only the guest score is a WIG', pts: 20, reply: 'One WIG. The team knows exactly what matters.' },
-                        { t: 'Make cost-cutting a second WIG', pts: 8, reply: 'Two WIGs is doable, but we’re a bit stretched.' },
-                        { t: 'Make all three WIGs', pts: -10, reply: 'Three WIGs. Nobody remembers which one comes first.' }] },
-            { when: 'Week 3', event: 'The guest score hasn’t moved. Marcus wants to scrap the plan.',
-              options: [{ t: 'Check the lead: are staff greeting guests by name?', pts: 20, reply: 'Only 40% are. That’s what we fix.' },
-                        { t: 'Pick a new WIG', pts: -5, reply: 'Starting over… again.' },
-                        { t: 'Wait for the score to catch up', pts: 5, reply: 'Waiting feels risky.' }] },
-            { when: 'Week 5', event: 'The scoreboard is a spreadsheet nobody opens.',
-              options: [{ t: 'Let the front-desk team build a big board by the staff room', pts: 20, reply: 'They drew it themselves. Everyone checks it now.' },
-                        { t: 'Email the spreadsheet more often', pts: 0, reply: 'More emails, same nobody reading.' },
-                        { t: 'Add more charts to the spreadsheet', pts: -5, reply: 'Now it’s 15 tabs.' }] },
-            { when: 'Week 8', event: 'A big conference books the hotel. Everyone is slammed and wants to skip the WIG session.',
-              options: [{ t: 'Keep the session: 20 minutes, same time, whirlwind stays out', pts: 20, reply: 'Short and sharp. Everyone left with a commitment.' },
-                        { t: 'Skip it just this week', pts: 0, reply: 'One skip turned into two.' },
-                        { t: 'Turn it into a 2-hour conference prep meeting', pts: -5, reply: 'The WIG never came up.' }] },
-            { when: 'Week 10', event: 'In the WIG session, Ana says the room-inspection lead is blocked: housekeeping has no checklist.',
-              options: [{ t: 'Marcus commits to getting her the checklist by Wednesday', pts: 20, reply: 'Path cleared. Inspections hit 95%.' },
-                        { t: 'Tell Ana to work around it', pts: 5, reply: 'She tried. Half the rooms got missed.' },
-                        { t: 'Drop the inspection lead', pts: -5, reply: 'Complaints about dirty rooms came back.' }] }
-          ],
-          hint: 'At each moment, ask which discipline fits: focus, leads, scoreboard or cadence.',
-          why: 'Each best move used one discipline: focus (week 1), check the lead (week 3), a players’ scoreboard (week 5), keep the cadence (week 8) and clear the path (week 10).' },
+        { type: 'whirl', prompt: 'Live season! 12 weeks, about a minute. Tap people to move them between the whirlwind and the lead measure. Keep the queue from overflowing and get the guest score to 8.5. Expect a few surprises.',
+          weeks: 12, rates: [1.6, 2.0, 2.2, 1.4, 2.0, 2.2, 2.2, 1.6, 2.0, 2.4, 1.5, 2.0], start: 7.8, target: 8.5, lift: 0.045,
+          lagName: 'Guest score', leadName: 'Guests greeted', events: [[3, ['wig2', 'lag']], [6, ['conf']], [9, ['board', 'block']]],
+          open: 'Season’s on, coach. Who goes where?', winLine: 'Guest score over 8.5! The team rang the bell at the front desk.', loseLine: 'We kept busy, but the WIG didn’t get there.',
+          hint: 'Quiet weeks: move two or three people to the lead. Rushes: pull them back before the queue fills. On the cards, pick the move that matches a discipline.',
+          why: 'Winning takes all four disciplines at once: one WIG, steady lead work, a scoreboard the team sees, and a weekly rhythm that survives the rush. Rebalancing as the whirlwind rises and falls is exactly what a leader does every week.' },
         { type: 'number', prompt: 'The guest score went from 7.8 to 8.7 in 12 weeks. How much did it rise per week on average? Round to 2 decimals.',
           answer: 0.08, tol: 0.006, unit: '', hint: '(8.7 − 7.8) ÷ 12.',
           why: '0.9 ÷ 12 = 0.075, about 0.08 a week. Small weekly gains, kept up for a season, beat the target.' },
