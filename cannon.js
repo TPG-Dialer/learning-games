@@ -1,6 +1,8 @@
 /* Cannon Range: a 3D reward round played after a level is passed.
    You get one cannonball per star plus three, and knock down a building that grows with the level:
    shed, cottage, townhouse, watchtower, gatehouse, fort, keep, castle. Coins for how much comes down.
+   Around it stands a new random mix each round (cars, a pickup, sheds, a barn, hay, a water tower, red barrels)
+   worth bonus coins. Hard hits shatter blocks into pieces, wood can catch fire, cars blow up and burn.
    Needs three.js (r128, window.THREE) and cannon-es (window.CANNON, vendor/cannon.min.js).
    API: GFCannon.open({ idx, name, color, stars, done(coins) }). Also registers itself as window.GF_REWARD,
    which engine.js shows as a button on the level-passed screen. */
@@ -40,6 +42,8 @@ const STYLE = `
 .cn-card .kick{font:800 12px "Red Hat Display",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e0115f}
 .cn-card button{display:block;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:14px;background:#e0115f;color:#fff;font:700 17px "Red Hat Display",sans-serif;box-shadow:0 4px 0 #9c0b42}
 .cn-card button.alt{background:#eef2f8;color:#0b1f4b;box-shadow:0 4px 0 #cdd5e3}
+.cn-toast{position:absolute;left:50%;top:calc(112px + env(safe-area-inset-top));transform:translateX(-50%);background:#f5b301;color:#3a2600;font:800 15px "Red Hat Display",sans-serif;padding:7px 14px;border-radius:99px;box-shadow:0 4px 12px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;animation:cntoast 1.9s ease-out forwards}
+@keyframes cntoast{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.05)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-24px)}}
 .cn-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 @keyframes cnpop{from{transform:translate(-50%,-44%) scale(.9);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 `;
@@ -121,6 +125,14 @@ function makeTextures() {
     x.fillStyle = g; x.fillRect(0, 0, w, h);
   });
   tx.puff.encoding = T.LinearEncoding;
+  tx.scorch = canvasTex(128, 128, (x, w, h) => {
+    const g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, 'rgba(18,14,10,.95)'); g.addColorStop(0.45, 'rgba(34,27,19,.8)'); g.addColorStop(0.8, 'rgba(60,48,34,.3)'); g.addColorStop(1, 'rgba(60,48,34,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 40; i++) { const a = rnd() * 7, r = rr(40, 64); x.beginPath(); x.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, rr(4, 12), 0, 7); x.fill(); }
+    x.globalCompositeOperation = 'source-atop'; speckle(x, w, h, 300, ['#000000', '#3a2e22'], [1, 3]);
+  });
   return tx;
 }
 function signTex(text, color) {
@@ -204,6 +216,16 @@ const sfx = {
   boom(big) { noise(big ? 1.4 : 1.1, 'lowpass', 900, 60, 1); thump(90, 28, big ? 0.9 : 0.7, 1); noise(0.35, 'bandpass', 2400, 600, 0.35, 1.2); },
   crash(v) { noise(0.12 + rnd() * 0.1, 'bandpass', rr(500, 1600), 300, clamp(v / 14, 0.05, 0.35), 1.5); },
   thud() { thump(70, 40, 0.25, 0.5); noise(0.3, 'lowpass', 500, 80, 0.4); },
+  glass() { noise(0.4, 'highpass', 6000, 2500, 0.35, 0.8); noise(0.2, 'bandpass', 7500, 4000, 0.25, 3); },
+  splinter() { noise(0.2, 'bandpass', 1900, 650, 0.32, 2.5); thump(160, 70, 0.12, 0.25); },
+  alarm() {
+    const a = audio(); if (!a) return;
+    for (let i = 0; i < 8; i++) {
+      const t = a.currentTime + 0.3 + i * 0.3, o = a.createOscillator(), g = a.createGain();
+      o.type = 'square'; o.frequency.value = i % 2 ? 640 : 860; g.gain.setValueAtTime(0.04, t); g.gain.setValueAtTime(0.0001, t + 0.26);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.28);
+    }
+  },
   tada() {
     const a = audio(); if (!a) return;
     [523, 659, 784, 1047].forEach((f, i) => {
@@ -336,35 +358,58 @@ function open(opts) {
     roofR: [new T.MeshStandardMaterial({ map: tx.roofR, roughness: 0.7 })],
     roofB: [new T.MeshStandardMaterial({ map: tx.roofB, roughness: 0.6 })],
     barrel: [new T.MeshStandardMaterial({ color: '#8a5a2e', roughness: 0.8 })],
+    barn: [0, 1].map(i => new T.MeshStandardMaterial({ map: tx.wood, roughness: 0.85, color: ['#d25a4c', '#b9463d'][i] })),
+    shack: [0, 1].map(i => new T.MeshStandardMaterial({ map: tx.wood, roughness: 0.9, color: ['#cbb89e', '#a9a59c'][i] })),
+    hay: [new T.MeshStandardMaterial({ color: '#d8b64e', roughness: 1, flatShading: true })],
+    tnt: [new T.MeshStandardMaterial({ color: '#c8231e', roughness: 0.45, metalness: 0.35 })],
+    rubber: new T.MeshStandardMaterial({ color: '#1d1f22', roughness: 0.9 }),
+    glass: new T.MeshStandardMaterial({ color: '#27384c', roughness: 0.08, metalness: 0.6 }),
+    lightF: new T.MeshStandardMaterial({ color: '#fff7d6', emissive: '#fff0b0', emissiveIntensity: 0.6 }),
+    lightB: new T.MeshStandardMaterial({ color: '#c81e1e', emissive: '#7a0000', emissiveIntensity: 0.6 }),
     iron: new T.MeshStandardMaterial({ color: '#2c3036', metalness: 0.75, roughness: 0.38 })
   };
-  const DENS = { stone: 1, wood: 0.45, crate: 0.35, roofR: 0.5, roofB: 0.6, barrel: 0.5 };
+  const DENS = { stone: 1, wood: 0.45, crate: 0.35, roofR: 0.5, roofB: 0.6, barrel: 0.5, barn: 0.45, shack: 0.4, hay: 0.25, tnt: 0.6 };
+  /* burnt look for wood and stone near a blast */
+  const CHAR = {};
+  const WOODY = { wood: 1, crate: 1, barn: 1, shack: 1, barrel: 1 };
+  function charMat(kind) {
+    const st = kind === 'stone';
+    return CHAR[st ? 's' : 'w'] || (CHAR[st ? 's' : 'w'] = new T.MeshStandardMaterial({ map: st ? tx.stone : tx.wood, roughness: 1, color: st ? '#6e6862' : '#3a2a1f' }));
+  }
   const geoCache = {};
   const boxGeo = (x, y, z) => { const k = x.toFixed(3) + y.toFixed(3) + z.toFixed(3); return geoCache[k] || (geoCache[k] = new T.BoxGeometry(x, y, z)); };
 
-  const blocks = [];
-  const lastSound = { t: 0 };
+  const blocks = [], frags = [], fracQ = new Set(), timers = [];
+  const lastSound = { t: 0 }, lastDust = { t: 0 };
+  const BREAK = { wood: 11, crate: 9, barn: 10, shack: 10, stone: 15 };
+  let curProp = null;
   function addBody(mesh, shape, x, y, z, kind, o) {
     o = o || {};
     mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-    const b = new C.Body({ mass: o.mass, shape });
+    const b = new C.Body({ mass: o.mass });
+    if (Array.isArray(shape)) shape.forEach(sh => b.addShape(sh[0], sh[1])); else b.addShape(shape);
     b.position.set(x, y, z);
     if (o.ry) b.quaternion.setFromEuler(0, o.ry, 0);
     b.linearDamping = 0.04; b.angularDamping = 0.08; b.sleepSpeedLimit = 0.25; b.sleepTimeLimit = 0.5;
     world.addBody(b); b.sleep();
     mesh.position.copy(b.position); mesh.quaternion.copy(b.quaternion);
+    const blk = { m: mesh, b, p0: new C.Vec3(x, y, z), w: curProp ? 0 : (o.w || 1), down: false, kind, prop: curProp };
     b.addEventListener('collide', e => {
       const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
       const now = performance.now();
       if (v > 4 && now - lastSound.t > 70) { lastSound.t = now; sfx.crash(v); }
+      if (v > 6 && now - lastDust.t > 80) { lastDust.t = now; dust(b.position, kind, v); }
+      if (blk.size && !blk.broken && v > (BREAK[kind] || 99)) fracQ.add(blk);
+      if (blk.prop && blk.prop.bump) blk.prop.bump(v, blk);
     });
-    const blk = { m: mesh, b, p0: new C.Vec3(x, y, z), w: o.w || 1, down: false };
+    if (curProp) curProp.parts.push(blk);
     blocks.push(blk); return blk;
   }
   /* box with its bottom at y */
   function B(x, y, z, sx, sy, sz, kind, o) {
     const mats = M[kind], mesh = new T.Mesh(boxGeo(sx, sy, sz), (o && o.mat) || mats[(rnd() * mats.length) | 0]);
-    return addBody(mesh, new C.Box(new C.Vec3(sx / 2, sy / 2, sz / 2)), x, y + sy / 2, z + TZ, kind, Object.assign({ mass: sx * sy * sz * DENS[kind] }, o));
+    const blk = addBody(mesh, new C.Box(new C.Vec3(sx / 2, sy / 2, sz / 2)), x, y + sy / 2, z + TZ, kind, Object.assign({ mass: sx * sy * sz * DENS[kind] }, o));
+    blk.size = [sx, sy, sz]; return blk;
   }
   function convexBody(VF, x, y, z, kind, o) {
     const [V, F] = VF;
@@ -514,6 +559,101 @@ function open(opts) {
   BUILDS[idx]();
   const totalW = blocks.reduce((a, b) => a + b.w, 0);
 
+  /* ---------- random things around the target, a new mix every round ---------- */
+  seed = 1 + Math.floor(Math.random() * 2147483000);
+  const props = [];
+  const pick = a => a[(rnd() * a.length) | 0];
+  const PAINT = ['#d23b2f', '#2f6fd2', '#f2c230', '#2e9e5b', '#f1f1ec', '#22262c', '#8a4fc9', '#e07a1f', '#5fb6c9'];
+  function prop(type, label, coins, build) {
+    const p = { type, label, coins, parts: [], wrecked: false };
+    curProp = p; props.push(p); build(p); curProp = null; return p;
+  }
+  function vehicle(x, z, ry, truck) {
+    return prop(truck ? 'truck' : 'car', truck ? 'pickup truck' : 'car', 2, p => {
+      const W = 1.9, L = truck ? 4.7 : 4.1, paint = new T.MeshStandardMaterial({ color: pick(PAINT), metalness: 0.45, roughness: 0.35 });
+      const g = new T.Group();
+      const part = (geo, mat, px, py, pz) => { const m = new T.Mesh(geo, mat); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+      part(new T.BoxGeometry(W, 0.7, L), paint, 0, 0.13, 0);
+      const cl = truck ? 1.7 : 2.2, cz = truck ? L / 2 - 1.35 : -0.15;
+      const glass = part(new T.BoxGeometry(W * 0.84, 0.58, cl), M.glass, 0, 0.77, cz);
+      const roof = part(new T.BoxGeometry(W * 0.88, 0.08, cl * 0.92), paint, 0, 1.1, cz);
+      if (truck) {
+        const bl = cz - cl / 2 + L / 2, bc = (cz - cl / 2 - L / 2) / 2;
+        [-1, 1].forEach(sd => part(new T.BoxGeometry(0.08, 0.3, bl), paint, sd * (W / 2 - 0.04), 0.62, bc));
+        part(new T.BoxGeometry(W, 0.3, 0.08), paint, 0, 0.62, -L / 2 + 0.04);
+      }
+      const wheels = [];
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        const w = part(new T.CylinderGeometry(0.38, 0.38, 0.3, 14), M.rubber, sx * (W / 2 - 0.08), -0.12, sz * (L / 2 - 0.85)); w.rotation.z = PI / 2; wheels.push(w);
+      });
+      [-1, 1].forEach(sd => { part(new T.BoxGeometry(0.34, 0.14, 0.05), M.lightF, sd * 0.62, 0.32, L / 2 + 0.01); part(new T.BoxGeometry(0.3, 0.14, 0.05), M.lightB, sd * 0.66, 0.32, -L / 2 - 0.01); });
+      const blk = addBody(g, [[new C.Box(new C.Vec3(W / 2, 0.5, L / 2))], [new C.Box(new C.Vec3(W * 0.42, 0.3, cl / 2)), new C.Vec3(0, 0.8, cz)]], x, 0.5, z + TZ, 'car', { mass: 9, ry });
+      p.hit = () => {
+        if (p.wrecked) return; p.wrecked = true; toast(p);
+        const b = blk.b, c = new T.Vector3(); g.updateMatrixWorld(true); glass.getWorldPosition(c);
+        for (let i = 0; i < 26; i++) chip(c, 'glass', 0.8);
+        sfx.glass(); if (rnd() < 0.6) sfx.alarm();
+        glass.scale.y = 0.45; glass.position.y -= 0.17; roof.position.y -= 0.33; roof.rotation.z = rr(-0.18, 0.18); roof.rotation.x = rr(-0.1, 0.1);
+        wheels.forEach(w => { if (rnd() < 0.5) return; const wp = new T.Vector3(); w.getWorldPosition(wp); w.visible = false; looseWheel(wp, b); });
+        timers.push({ t: rr(0.5, 1.1), fn: () => {
+          paint.color.set('#2b2522'); paint.metalness = 0.15; paint.roughness = 0.95;
+          explode({ x: b.position.x, y: b.position.y + 0.7, z: b.position.z }, false, { scale: 0.85 });
+          b.wakeUp(); b.velocity.y += 6; b.angularVelocity.set(rr(-3, 3), rr(-1, 1), rr(-3, 3));
+          ignite(b, 18, true);
+        } });
+      };
+      p.bump = v => { if (v > 13) p.hit(); };
+    });
+  }
+  function looseWheel(wp, pb) {
+    const [V, F] = ngonVF(0.38, 0.3, 12);
+    const b = new C.Body({ mass: 0.8, shape: new C.ConvexPolyhedron({ vertices: V.map(v => new C.Vec3(v[0], v[1], v[2])), faces: F }) });
+    b.position.set(wp.x, wp.y, wp.z); b.quaternion.setFromEuler(0, 0, PI / 2);
+    b.velocity.set(pb.velocity.x + rr(-6, 6), rr(6, 11), pb.velocity.z + rr(-6, 6)); b.angularVelocity.set(rr(-12, 12), rr(-4, 4), rr(-12, 12));
+    addFrag(new T.Mesh(convexGeo(V, F, 1), M.rubber), b, 'rubber');
+  }
+  const PROPS = {
+    car: (x, z) => vehicle(x, z, rnd() * PI * 2, false),
+    truck: (x, z) => vehicle(x, z, rnd() * PI * 2, true),
+    shack: (x, z) => prop('shack', 'wooden shack', 1, () => { const y = house(x, z, 2.8, 2.4, 5, 0.42, 0.22, 1.4, pick(['shack', 'wood']), { door: true }); gable(x, z, 2.8, 2.4, 1.1, y, 'roofB'); }),
+    barn: (x, z) => prop('barn', 'red barn', 1, () => { const y = house(x, z, 4.2, 3.4, 5, 0.55, 0.26, 2.1, 'barn', { door: true }); gable(x, z, 4.2, 3.4, 1.8, y, 'roofB'); }),
+    outhouse: (x, z) => prop('outhouse', 'outhouse', 1, () => { const y = house(x, z, 1.4, 1.4, 4, 0.55, 0.16, 1.4, 'shack'); pyramid(x, z, 1.8, 0.9, y, 'roofB'); }),
+    fence: (x, z) => prop('fence', 'fence', 1, () => {
+      for (let i = 0; i < 5; i++) B(x - 3.2 + i * 1.6, 0, z, 0.16, 1.0, 0.16, 'wood');
+      for (let i = 0; i < 4; i++) B(x - 2.4 + i * 1.6, 1.0, z, 1.59, 0.1, 0.16, 'wood');
+      for (let i = 0; i < 4; i++) B(x - 2.4 + i * 1.6, 0, z + 0.14, 1.4, 0.75, 0.06, 'shack');
+    }),
+    hay: (x, z) => prop('hay', 'haystack', 1, () => {
+      convexBody(ngonVF(0.6, 0.9, 10), x - 0.65, 0.451, z, 'hay'); convexBody(ngonVF(0.6, 0.9, 10), x + 0.65, 0.451, z, 'hay'); convexBody(ngonVF(0.6, 0.9, 10), x, 1.352, z, 'hay');
+    }),
+    tower: (x, z) => prop('tower', 'water tower', 1, () => {
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, c]) => B(x + a * 0.9, 0, z + c * 0.9, 0.22, 3.2, 0.22, 'wood'));
+      [-1, 1].forEach(c => B(x, 3.2, z + c * 0.9, 2.2, 0.2, 0.24, 'wood'));
+      const y = floor(x, z, 2.4, 2.4, 3.4, 'wood');
+      convexBody(ngonVF(1.05, 1.6, 12), x, y + 0.801, z, 'barrel'); pyramid(x, z, 2.3, 0.9, y + 1.6, 'roofB');
+    }),
+    tnt: (x, z) => prop('tnt', 'red barrels', 1, p => {
+      [[0, 0], [0.9, 0.2], [0.4, -0.8]].forEach(([a, c]) => convexBody(ngonVF(0.42, 1.0, 10), x + a, 0.501, z + c, 'tnt'));
+      p.hit = blk => {
+        if (blk.fuse) return; blk.fuse = true;
+        if (!p.wrecked) { p.wrecked = true; toast(p); }
+        timers.push({ t: rr(0.15, 0.4), fn: () => {
+          const q = { x: blk.b.position.x, y: blk.b.position.y, z: blk.b.position.z };
+          blk.broken = blk.down = true; world.removeBody(blk.b); scene.remove(blk.m);
+          for (let i = 0; i < 10; i++) chip(q, 'metal');
+          explode(q, false, { scale: 1.2 });
+        } });
+      };
+      p.bump = (v, blk) => { if (v > 8) p.hit(blk); };
+    })
+  };
+  {
+    const slots = [[-12, -1], [12, -1], [-12, 6.5], [12, 6.5], [-7, 9], [7, 9], [-11.5, -9], [11.5, -9], [-4.5, -15], [4.5, -15]];
+    for (let i = slots.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [slots[i], slots[j]] = [slots[j], slots[i]]; }
+    const kinds = ['car', pick(['shack', 'barn', 'outhouse', 'tower']), pick(['car', 'truck', 'tnt']), pick(['hay', 'fence', 'tnt', 'shack', 'barn', 'tower', 'truck', 'outhouse']), pick(['car', 'truck', 'hay', 'tnt', 'fence'])];
+    kinds.forEach((k, i) => PROPS[k](slots[i][0], slots[i][1]));
+  }
+
   /* cannon */
   const cannon = new T.Group(); scene.add(cannon);
   const woodM = M.wood[0];
@@ -559,7 +699,7 @@ function open(opts) {
     const pts = new T.Points(g, mat); pts.frustumCulled = false; scene.add(pts);
     return { g, pos, size, al, col, mat, n, list: [] };
   }
-  const smoke = makeSystem(260, false), fire = makeSystem(160, true);
+  const smoke = makeSystem(420, false), fire = makeSystem(260, true);
   function emit(sys, p, o) {
     if (sys.list.length >= sys.n) sys.list.shift();
     sys.list.push({ x: p.x, y: p.y, z: p.z, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, life: 0, max: o.max || 1, s0: o.s0 || 1, s1: o.s1 || 2, a0: o.a0 == null ? 1 : o.a0, c: o.c || [1, 1, 1], drag: o.drag || 1.5, gy: o.gy || 0 });
@@ -578,24 +718,134 @@ function open(opts) {
     }
     ['position', 'size', 'alpha', 'pcol'].forEach(a => { sys.g.attributes[a].needsUpdate = true; });
   }
-  /* debris chips */
-  const CHIPS = 70, chipMesh = new T.InstancedMesh(new T.BoxGeometry(0.22, 0.16, 0.2), new T.MeshStandardMaterial({ map: tx.stone, roughness: 1 }), CHIPS);
-  chipMesh.castShadow = true; scene.add(chipMesh); const chips = [];
-  for (let i = 0; i < CHIPS; i++) { chips.push({ on: false }); dm.position.set(0, -50, 0); dm.scale.setScalar(1); dm.updateMatrix(); chipMesh.setMatrixAt(i, dm.matrix); }
-  let chipI = 0;
-  function chip(p) {
-    const c = chips[chipI = (chipI + 1) % CHIPS];
-    Object.assign(c, { on: true, x: p.x, y: p.y, z: p.z, vx: rr(-7, 7), vy: rr(3, 11), vz: rr(-7, 7), rx: rnd() * 6, ry: rnd() * 6, sp: rr(4, 12), s: rr(0.6, 1.5), life: 0 });
+  /* debris: stone rubble, wood splinters, glass, metal and straw. Settled pieces stay on the ground until the pool reuses them. */
+  function makeChips(geo, mat, n) {
+    const mesh = new T.InstancedMesh(geo, mat, n); mesh.castShadow = true; scene.add(mesh);
+    const list = [];
+    for (let i = 0; i < n; i++) { list.push({ on: false }); dm.position.set(0, -50, 0); dm.rotation.set(0, 0, 0); dm.scale.setScalar(1); dm.updateMatrix(); mesh.setMatrixAt(i, dm.matrix); }
+    return { mesh, list, n, i: 0 };
+  }
+  const CH = {
+    stone: makeChips(new T.DodecahedronGeometry(0.13, 0), new T.MeshStandardMaterial({ map: tx.stone, roughness: 1, flatShading: true }), 100),
+    wood: makeChips(new T.BoxGeometry(0.07, 0.06, 0.5), new T.MeshStandardMaterial({ map: tx.wood, roughness: 0.95, color: '#e6cfae' }), 100),
+    glass: makeChips(new T.BoxGeometry(0.13, 0.015, 0.11), new T.MeshStandardMaterial({ color: '#d6ecff', roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.8 }), 60),
+    metal: makeChips(new T.BoxGeometry(0.2, 0.03, 0.15), new T.MeshStandardMaterial({ color: '#7a2a22', roughness: 0.6, metalness: 0.5 }), 40),
+    straw: makeChips(new T.BoxGeometry(0.025, 0.025, 0.34), new T.MeshStandardMaterial({ color: '#e3c35a', roughness: 1 }), 70)
+  };
+  const CHIP_OF = { stone: 'stone', roofR: 'stone', roofB: 'stone', wood: 'wood', crate: 'wood', barn: 'wood', shack: 'wood', barrel: 'wood', hay: 'straw', tnt: 'metal', car: 'metal', rubber: 'metal' };
+  function chip(p, type, sp) {
+    const s = CH[type] || CH.stone; sp = sp || 1;
+    const c = s.list[s.i = (s.i + 1) % s.n];
+    Object.assign(c, { on: true, rest: false, x: p.x + rr(-0.3, 0.3), y: p.y + rr(-0.2, 0.3), z: p.z + rr(-0.3, 0.3), vx: rr(-7, 7) * sp, vy: rr(3, 11) * sp, vz: rr(-7, 7) * sp, rx: rnd() * 6, ry: rnd() * 6, rz: rnd() * 6, sp: rr(4, 14), s: rr(0.6, 1.5) });
   }
   function stepChips(dt) {
-    chips.forEach((c, i) => {
-      if (!c.on) return;
-      c.life += dt; c.vy -= G * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.rx += c.sp * dt; c.ry += c.sp * dt * 0.7;
-      if (c.y < 0.08) { c.y = 0.08; c.vy *= -0.3; c.vx *= 0.6; c.vz *= 0.6; c.sp *= 0.5; }
-      if (c.life > 4) { c.on = false; c.y = -50; }
-      dm.position.set(c.x, c.y, c.z); dm.rotation.set(c.rx, c.ry, 0); dm.scale.setScalar(c.life > 3 ? c.s * (4 - c.life) : c.s); dm.updateMatrix(); chipMesh.setMatrixAt(i, dm.matrix);
+    Object.values(CH).forEach(s => {
+      let any = false;
+      s.list.forEach((c, i) => {
+        if (!c.on || c.rest) return;
+        any = true;
+        c.vy -= G * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.rx += c.sp * dt; c.ry += c.sp * dt * 0.7;
+        if (c.y < 0.05) {
+          c.y = 0.05; c.vy *= -0.3; c.vx *= 0.55; c.vz *= 0.55; c.sp *= 0.5;
+          if (Math.abs(c.vy) < 1 && Math.hypot(c.vx, c.vz) < 0.8) { c.rest = true; c.rx = c.rz = 0; }
+        }
+        dm.position.set(c.x, c.y, c.z); dm.rotation.set(c.rx, c.ry, c.rz); dm.scale.setScalar(c.s); dm.updateMatrix(); s.mesh.setMatrixAt(i, dm.matrix);
+      });
+      if (any) s.mesh.instanceMatrix.needsUpdate = true;
     });
-    chipMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /* dust when things land hard */
+  function dust(p, kind, v) {
+    const c = kind === 'stone' || kind === 'roofR' || kind === 'roofB' ? [0.66, 0.62, 0.56] : kind === 'hay' ? [0.86, 0.76, 0.46] : [0.55, 0.46, 0.36];
+    const n = Math.min(8, 2 + ((v / 3) | 0));
+    for (let i = 0; i < n; i++) emit(smoke, { x: p.x + rr(-0.5, 0.5), y: Math.max(0.2, p.y - 0.3), z: p.z + rr(-0.5, 0.5) }, { vx: rr(-2, 2), vy: rr(0.3, 1.6), vz: rr(-2, 2), max: rr(1.4, 2.6), s0: 0.8, s1: rr(2.5, 4), a0: 0.45, c, drag: 1.8, gy: 0.2 });
+  }
+
+  /* loose physics pieces: shattered block fragments and flying wheels */
+  function addFrag(m, b, kind) {
+    m.castShadow = m.receiveShadow = true; scene.add(m);
+    b.linearDamping = 0.04; b.angularDamping = 0.1; b.sleepSpeedLimit = 0.3; b.sleepTimeLimit = 0.6;
+    world.addBody(b); frags.push({ m, b, kind });
+    m.position.copy(b.position); m.quaternion.copy(b.quaternion);
+  }
+  /* a hard hit breaks a block into smaller pieces: planks split along the grain, stone into chunks */
+  const FRAG_MAX = 170;
+  function fracture(blk, from) {
+    if (blk.broken || !blk.size || frags.length >= FRAG_MAX) return false;
+    const [sx, sy, sz] = blk.size, kind = blk.kind, b = blk.b, stone = kind === 'stone';
+    if (sx * sy * sz < 0.03) return false;
+    const dims = [sx, sy, sz], ax = [0, 1, 2].sort((p, q) => dims[q] - dims[p]), cuts = [1, 1, 1];
+    cuts[ax[0]] = clamp(Math.round(dims[ax[0]] / (stone ? 0.5 : 0.4)), 2, stone ? 3 : 4);
+    if (dims[ax[1]] > (stone ? 0.45 : 0.6)) cuts[ax[1]] = 2;
+    const split = (L, n) => {
+      if (n === 1) return [[-L / 2, L / 2]];
+      const pts = [-L / 2]; for (let i = 1; i < n; i++) pts.push(-L / 2 + L * i / n + rr(-0.15, 0.15) * L / n); pts.push(L / 2);
+      return pts.slice(1).map((e, i) => [pts[i], e]);
+    };
+    const SX = split(sx, cuts[0]), SY = split(sy, cuts[1]), SZ = split(sz, cuts[2]);
+    const mat = blk.m.material, dens = DENS[kind] || 0.5, off = new C.Vec3(), wo = new C.Vec3();
+    world.removeBody(b); scene.remove(blk.m); blk.broken = blk.down = true;
+    SX.forEach(([x0, x1]) => SY.forEach(([y0, y1]) => SZ.forEach(([z0, z1]) => {
+      const fx = (x1 - x0) * 0.95, fy = (y1 - y0) * 0.95, fz = (z1 - z0) * 0.95;
+      off.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); b.quaternion.vmult(off, wo);
+      const fb = new C.Body({ mass: Math.max(0.05, fx * fy * fz * dens), shape: new C.Box(new C.Vec3(fx / 2, fy / 2, fz / 2)) });
+      fb.position.set(b.position.x + wo.x, b.position.y + wo.y, b.position.z + wo.z); fb.quaternion.copy(b.quaternion);
+      fb.velocity.set(b.velocity.x + rr(-1.5, 1.5), b.velocity.y + rr(0, 1.5), b.velocity.z + rr(-1.5, 1.5));
+      if (from) {
+        const dx = fb.position.x - from.x, dy = fb.position.y - from.y, dz = fb.position.z - from.z, d = Math.max(0.5, Math.hypot(dx, dy, dz));
+        fb.velocity.x += dx / d * 2; fb.velocity.y += dy / d * 2; fb.velocity.z += dz / d * 2;
+      }
+      fb.angularVelocity.set(rr(-5, 5), rr(-5, 5), rr(-5, 5));
+      addFrag(new T.Mesh(boxGeo(fx, fy, fz), mat), fb, kind);
+    })));
+    for (let i = 0; i < (stone ? 6 : 8); i++) chip(b.position, CHIP_OF[kind], 0.6);
+    dust(b.position, kind, 10);
+    const now = performance.now();
+    if (now - lastSound.t > 50) { lastSound.t = now; if (stone) sfx.crash(14); else sfx.splinter(); }
+    return true;
+  }
+
+  /* fires: wood, hay and wrecked cars burn for a while */
+  const fires = [];
+  const fireLight = new T.PointLight('#ff8a3c', 0, 14, 2); scene.add(fireLight);
+  function ignite(b, dur, big) {
+    if (fires.some(f => f.b === b)) return;
+    if (fires.length >= 10) fires.shift();
+    fires.push({ b, t: 0, max: dur, big, acc: 0 });
+  }
+  function stepFires(dt) {
+    for (let i = fires.length - 1; i >= 0; i--) {
+      const f = fires[i]; f.t += dt;
+      if (f.t > f.max) { fires.splice(i, 1); continue; }
+      const k = Math.min(1, f.t * 2) * Math.min(1, (f.max - f.t) / 2), w = f.big ? 1.6 : 0.8, p = f.b.position;
+      f.acc += dt * (f.big ? 24 : 12) * k;
+      while (f.acc > 1) {
+        f.acc -= 1;
+        const q = { x: p.x + rr(-0.5, 0.5) * w, y: p.y + rr(0, 0.5), z: p.z + rr(-0.5, 0.5) * w };
+        emit(fire, q, { vx: rr(-0.4, 0.4), vy: rr(1.5, 3.5), vz: rr(-0.4, 0.4), max: rr(0.35, 0.7), s0: f.big ? rr(1.3, 2.1) : rr(0.7, 1.2), s1: 0.2, c: [1, rr(0.4, 0.65), 0.12], drag: 1, gy: 1.5 });
+        if (rnd() < 0.5) emit(smoke, { x: q.x, y: q.y + 0.9, z: q.z }, { vx: rr(-0.3, 0.3) + 0.5, vy: rr(1.8, 3), vz: rr(-0.3, 0.3), max: rr(2.5, 4), s0: 1, s1: f.big ? rr(4, 6) : rr(2.5, 4), a0: 0.5, c: f.big ? [0.13, 0.12, 0.11] : [0.32, 0.3, 0.28], drag: 0.6, gy: 0.5 });
+      }
+    }
+    const f0 = fires[fires.length - 1];
+    if (f0) { fireLight.position.set(f0.b.position.x, f0.b.position.y + 1.2, f0.b.position.z); fireLight.intensity = (f0.big ? 3 : 1.8) * (0.75 + rnd() * 0.5); } else fireLight.intensity = 0;
+  }
+
+  /* scorch marks on the grass */
+  const scorchMat = new T.MeshBasicMaterial({ map: tx.scorch, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const scorches = [], scorchGeo = new T.PlaneGeometry(1, 1);
+  function scorch(p, r) {
+    if (p.y > 2.4) return;
+    const m = scorches.length >= 12 ? scorches.shift() : new T.Mesh(scorchGeo, scorchMat);
+    if (!m.parent) { m.rotation.x = -PI / 2; m.renderOrder = 1; scene.add(m); }
+    m.position.set(p.x, 0.03 + scorches.length * 0.002, p.z); m.scale.set(r, r, 1); m.rotation.z = rnd() * 7; scorches.push(m);
+  }
+
+  /* little "+2 car wrecked" pop-ups */
+  function toast(p) {
+    const el = document.createElement('div'); el.className = 'cn-toast';
+    el.textContent = `+${p.coins} ${p.label} wrecked!`;
+    root.appendChild(el); setTimeout(() => el.remove(), 1900);
   }
   const flashLight = new T.PointLight('#ffb35c', 0, 30, 2); scene.add(flashLight);
 
@@ -666,35 +916,54 @@ function open(opts) {
     phase = 'flight'; phaseT = 0; fireBtn.disabled = true;
   }
 
-  function explode(p, gold) {
-    const R = gold ? 5 : 3.8, P = gold ? 30 : 22;
+  function explode(p, gold, o) {
+    o = o || {};
+    const sc = o.scale || 1, R = (gold ? 5 : 3.8) * sc, P = (gold ? 30 : 22) * sc;
+    const dist = b => Math.hypot(b.position.x - p.x, b.position.y - p.y, b.position.z - p.z);
+    /* shatter what the blast hits hardest */
+    const core = blocks.filter(blk => !blk.broken && blk.size && dist(blk.b) < R * (gold ? 0.6 : 0.5)).sort((a, c) => dist(a.b) - dist(c.b)).slice(0, gold ? 16 : 11);
+    let stoneHit = false;
+    core.forEach(blk => { if (blk.kind === 'stone') stoneHit = true; if (blk.kind !== 'stone' || gold || rnd() < 0.75) fracture(blk, p); });
+    const push = (b, d, dx, dy, dz) => {
+      const f = P * (1 - d / R) / Math.max(d, 0.4);
+      b.velocity.x += dx * f; b.velocity.y += Math.max(dy, 0.3) * f + 2.5 * (1 - d / R); b.velocity.z += dz * f;
+      b.angularVelocity.set(rr(-4, 4), rr(-4, 4), rr(-4, 4));
+    };
     blocks.forEach(blk => {
+      if (blk.broken) return;
       const b = blk.b, dx = b.position.x - p.x, dy = b.position.y - p.y, dz = b.position.z - p.z, d = Math.hypot(dx, dy, dz);
       if (Math.hypot(dx, dz) < R + 2.5) b.wakeUp();
       if (d < R) {
-        const f = P * (1 - d / R) / Math.max(d, 0.4);
-        b.velocity.x += dx * f; b.velocity.y += Math.max(dy, 0.3) * f + 2.5 * (1 - d / R); b.velocity.z += dz * f;
-        b.angularVelocity.set(rr(-4, 4), rr(-4, 4), rr(-4, 4));
+        push(b, d, dx, dy, dz);
+        if (blk.size && d < R * 0.8 && (WOODY[blk.kind] || blk.kind === 'stone') && rnd() < 0.7) blk.m.material = charMat(blk.kind);
+        if (blk.kind === 'hay' || (WOODY[blk.kind] && rnd() < 0.22)) ignite(b, rr(6, 12), blk.kind === 'hay');
       }
+      if (blk.prop && blk.prop.hit && d < R + 1.5) blk.prop.hit(blk);
     });
-    for (let i = 0; i < (gold ? 40 : 28); i++) emit(fire, p, { vx: rr(-7, 7), vy: rr(1, 9), vz: rr(-7, 7), max: rr(0.35, 0.8), s0: rr(2, 3.5), s1: rr(0.5, 1.5), c: [1, rr(0.45, 0.7), 0.15], drag: 3.5, gy: 2 });
-    for (let i = 0; i < (gold ? 50 : 34); i++) emit(smoke, p, { vx: rr(-5, 5), vy: rr(0.5, 6), vz: rr(-5, 5), max: rr(1.6, 3.4), s0: rr(1.5, 2.5), s1: rr(4.5, 7), a0: 0.6, c: [rr(0.35, 0.55), rr(0.33, 0.5), rr(0.3, 0.45)], drag: 1.6, gy: 0.9 });
-    for (let i = 0; i < (gold ? 26 : 16); i++) chip(p);
-    flashLight.position.set(p.x, p.y + 1, p.z); flashLight.intensity = gold ? 14 : 9;
-    shake = Math.max(shake, gold ? 0.9 : 0.55); lastImpact.set(p.x, p.y, p.z);
+    frags.forEach(fr => {
+      const b = fr.b, dx = b.position.x - p.x, dy = b.position.y - p.y, dz = b.position.z - p.z, d = Math.hypot(dx, dy, dz);
+      if (d < R) { b.wakeUp(); push(b, d, dx, dy, dz); if (d < R * 0.7 && (WOODY[fr.kind] || fr.kind === 'stone')) fr.m.material = charMat(fr.kind); }
+    });
+    for (let i = 0; i < (gold ? 40 : 28) * sc; i++) emit(fire, p, { vx: rr(-7, 7), vy: rr(1, 9), vz: rr(-7, 7), max: rr(0.35, 0.8), s0: rr(2, 3.5), s1: rr(0.5, 1.5), c: [1, rr(0.45, 0.7), 0.15], drag: 3.5, gy: 2 });
+    for (let i = 0; i < (gold ? 50 : 34) * sc; i++) emit(smoke, p, { vx: rr(-5, 5), vy: rr(0.5, 6), vz: rr(-5, 5), max: rr(1.6, 3.4), s0: rr(1.5, 2.5), s1: rr(4.5, 7), a0: 0.6, c: [rr(0.35, 0.55), rr(0.33, 0.5), rr(0.3, 0.45)], drag: 1.6, gy: 0.9 });
+    for (let i = 0; i < 14; i++) emit(smoke, { x: p.x + rr(-1, 1), y: p.y + rr(0, 1.5), z: p.z + rr(-1, 1) }, { vx: rr(-0.6, 0.6) + 0.4, vy: rr(2.5, 4.5), vz: rr(-0.6, 0.6), max: rr(3.5, 6), s0: 2, s1: rr(6, 9), a0: 0.5, c: [0.22, 0.21, 0.2], drag: 0.7, gy: 0.4 });
+    for (let i = 0; i < (gold ? 26 : 16); i++) chip(p, stoneHit ? 'stone' : 'wood');
+    scorch(p, R * 1.2);
+    flashLight.position.set(p.x, p.y + 1, p.z); flashLight.intensity = (gold ? 14 : 9) * Math.min(1, sc);
+    shake = Math.max(shake, (gold ? 0.9 : 0.55) * Math.min(1, sc)); lastImpact.set(p.x, p.y, p.z);
     if (!reduce) { flash.style.transition = 'none'; flash.style.opacity = gold ? 0.55 : 0.3; requestAnimationFrame(() => { flash.style.transition = 'opacity .35s'; flash.style.opacity = 0; }); }
     sfx.boom(gold); if (navigator.vibrate) navigator.vibrate(gold ? [60, 30, 90] : 50);
   }
   function dirtPuff(p) {
     for (let i = 0; i < 16; i++) emit(smoke, p, { vx: rr(-3, 3), vy: rr(1, 4), vz: rr(-3, 3), max: rr(1, 2), s0: 1, s1: 3, a0: 0.5, c: [0.6, 0.5, 0.36], drag: 2, gy: -1 });
-    sfx.thud();
+    scorch(p, 1.6); sfx.thud();
   }
 
   /* wake anything a falling piece was holding up */
   const rayRes = new C.RaycastResult();
   function supportCheck() {
     blocks.forEach(blk => {
-      const b = blk.b; if (b.sleepState !== C.Body.SLEEPING) return;
+      const b = blk.b; if (blk.broken || b.sleepState !== C.Body.SLEEPING) return;
       b.updateAABB(); const lo = b.aabb.lowerBound, hi = b.aabb.upperBound;
       if (lo.y < 0.05) return;
       const ex = (hi.x - lo.x) * 0.4, ez = (hi.z - lo.z) * 0.4;
@@ -712,18 +981,26 @@ function open(opts) {
   function score() {
     let w = 0;
     const up = new C.Vec3();
+    const moved = blk => {
+      if (blk.broken) return true;
+      const b = blk.b; b.quaternion.vmult(new C.Vec3(0, 1, 0), up);
+      return b.position.distanceTo(blk.p0) > 0.7 || up.y < 0.82 || b.position.y < blk.p0.y - 0.4;
+    };
     blocks.forEach(blk => {
-      if (!blk.down) {
-        const b = blk.b;
-        b.quaternion.vmult(new C.Vec3(0, 1, 0), up);
-        if (b.position.distanceTo(blk.p0) > 0.7 || up.y < 0.82 || b.position.y < blk.p0.y - 0.4) blk.down = true;
-      }
+      if (blk.prop) return;
+      if (!blk.down && moved(blk)) blk.down = true;
       if (blk.down) w += blk.w;
     });
+    props.forEach(p => {
+      if (p.wrecked || p.hit) return;
+      const n = p.parts.filter(moved).length;
+      if (n >= Math.max(1, p.parts.length * 0.4)) { p.wrecked = true; toast(p); }
+    });
     pct = totalW ? w / totalW : 0;
-    const p = Math.round(pct * 100);
-    if (p !== shownPct) { shownPct = p; $('.cn-meter i').style.width = p + '%'; $('.cn-meter b').textContent = p + '%'; }
+    const pc = Math.round(pct * 100);
+    if (pc !== shownPct) { shownPct = pc; $('.cn-meter i').style.width = pc + '%'; $('.cn-meter b').textContent = pc + '%'; }
   }
+  const bonus = () => props.reduce((a, p) => a + (p.wrecked ? p.coins : 0), 0);
 
   /* ---------- camera ---------- */
   const camPos = new T.Vector3(), camLook = new T.Vector3(), tmpV = new T.Vector3(), tmpL = new T.Vector3();
@@ -756,15 +1033,18 @@ function open(opts) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; sim += dt; phaseT += dt;
 
     world.step(1 / 60, dt, 3);
+    if (fracQ.size) { fracQ.forEach(blk => fracture(blk, null)); fracQ.clear(); }
+    for (let i = timers.length - 1; i >= 0; i--) { const tm = timers[i]; if ((tm.t -= dt) <= 0) { timers.splice(i, 1); tm.fn(); } }
     while (pending.length) {
       const h = pending.shift(); if (!ball || ball.hit) continue;
       ball.hit = true;
-      const p = ball.position, near = Math.hypot(p.x, p.z - TZ) < 13;
+      const p = ball.position, near = h.body !== groundBody || blocks.some(blk => !blk.broken && Math.hypot(blk.b.position.x - p.x, blk.b.position.z - p.z) < 4.5);
       if (h.body === groundBody && !near) dirtPuff(p); else explode(p, ball.gold);
       lastImpact.set(p.x, Math.max(1, p.y), p.z);
       phase = 'watch'; phaseT = 0;
     }
-    blocks.forEach(blk => { if (blk.b.sleepState !== C.Body.SLEEPING) { blk.m.position.copy(blk.b.position); blk.m.quaternion.copy(blk.b.quaternion); } });
+    blocks.forEach(blk => { if (!blk.broken && blk.b.sleepState !== C.Body.SLEEPING) { blk.m.position.copy(blk.b.position); blk.m.quaternion.copy(blk.b.quaternion); } });
+    frags.forEach(fr => { if (fr.b.sleepState !== C.Body.SLEEPING) { fr.m.position.copy(fr.b.position); fr.m.quaternion.copy(fr.b.quaternion); } });
     flags.forEach(f => {
       const b = f.blk.b; const o = b.quaternion.vmult(f.off); f.g.position.set(b.position.x + o.x, b.position.y + o.y, b.position.z + o.z); f.g.quaternion.copy(b.quaternion);
       const a = f.cloth.geometry.attributes.position, base = f.base;
@@ -778,7 +1058,7 @@ function open(opts) {
     }
     barrelGroup.position.z *= Math.exp(-dt * 5);
     flashLight.intensity *= Math.exp(-dt * 9);
-    stepSys(smoke, dt); stepSys(fire, dt); stepChips(dt);
+    stepFires(dt); stepSys(smoke, dt); stepSys(fire, dt); stepChips(dt);
     clouds.forEach((c, i) => { c.position.x += dt * (0.8 + i * 0.1); if (c.position.x > 260) c.position.x = -260; });
 
     supportT += dt;
@@ -824,7 +1104,7 @@ function open(opts) {
   }
   const intro = card(`<div class="kick">Level passed · reward round</div><h2>Fire the cannon</h2>
 <p>You earned <b>${shotsTotal} cannonballs</b>${opts.stars >= 3 ? ' (an extra one for a perfect level)' : ''}. The last one is gold and hits extra hard.</p>
-<p>Drag to aim, tap <b>FIRE</b>. Knock down as much of ${esc(TARGETS[idx])} as you can. Every 10% is a coin.</p>
+<p>Drag to aim, tap <b>FIRE</b>. Knock down as much of ${esc(TARGETS[idx])} as you can. Every 10% is a coin, and wrecking the cars, sheds and barrels around it pays bonus coins.</p>
 <button data-c="go">Let’s blow it up</button>`);
   intro.addEventListener('click', e => {
     if (!e.target.closest('[data-c="go"]')) return;
@@ -836,11 +1116,12 @@ function open(opts) {
   function showEnd() {
     score();
     const p = Math.round(pct * 100);
-    coinsWon = Math.round(p / 10) + (p >= 90 ? 5 : 0);
+    const extra = bonus(), wrecked = props.filter(q => q.wrecked).map(q => q.label);
+    coinsWon = Math.round(p / 10) + (p >= 90 ? 5 : 0) + extra;
     const head = p >= 90 ? 'Flattened!' : p >= 60 ? 'Direct hits!' : p >= 30 ? 'Good damage' : 'Still standing…';
     if (p >= 60) sfx.tada();
     const c = card(`<div class="kick">Reward round over</div><h2>${head}</h2><div class="big">${p}%</div>
-<p>of ${esc(TARGETS[idx])} knocked down.</p><p><b>+${coinsWon} coins</b>${p >= 90 ? ' (5 bonus for flattening it)' : ''}</p>
+<p>of ${esc(TARGETS[idx])} knocked down.</p>${wrecked.length ? `<p>Also wrecked: ${esc(wrecked.join(', '))} (+${extra})</p>` : ''}<p><b>+${coinsWon} coins</b>${p >= 90 ? ' (5 bonus for flattening it)' : ''}</p>
 <button data-c="done">Collect and continue</button><button class="alt" data-c="look">Look at the wreck</button>`);
     c.addEventListener('click', e => {
       const b = e.target.closest('[data-c]'); if (!b) return;
@@ -851,7 +1132,7 @@ function open(opts) {
   }
   $('.cn-x').addEventListener('click', () => {
     if (phase === 'over') return close();
-    score(); coinsWon = Math.round(Math.round(pct * 100) / 10); close();
+    score(); coinsWon = Math.round(Math.round(pct * 100) / 10) + bonus(); close();
   });
 
   function close() {
@@ -861,7 +1142,7 @@ function open(opts) {
       if (o.geometry) o.geometry.dispose();
       if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
     });
-    Object.values(tx).forEach(t => t.dispose());
+    Object.values(tx).forEach(t => t.dispose()); Object.values(geoCache).forEach(g => g.dispose());
     renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* ignore */ }
     root.remove();
     window.GFCannon.lastPct = Math.round(pct * 100);
